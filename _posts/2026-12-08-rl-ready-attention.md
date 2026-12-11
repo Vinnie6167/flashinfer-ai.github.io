@@ -41,7 +41,7 @@ For each query, flash attention walks the KV sequence one tile at a time, and ke
 
 The two choices clash. A regular kernel picks the number of splits from the batch size and the KV length, so the statistics reset at different keys in different calls. For the same query token, the sum over the keys is then taken in a different order in decode than in prefill, and in a batch of 8 than in a batch of 64. A different order rounds differently, so the output bits can differ.
 
-The known fix is to disable the KV split. The statistics then carry through the whole KV length. That is batch invariant, but one CTA has to walk the whole length of a request, and decode loses its parallelism.
+The known fix is to disable the KV split. The statistics then carry through the whole KV length. That is batch invariant, but one CTA has to walk the whole length of a request, and decode loses its parallelism. FlashInfer's regular `fa2` backend can also pin the KV split to a fixed size (`fixed_split_size`), which is batch invariant and keeps decode parallel. But prefill and decode remain separate kernels, and nothing makes the two agree.
 
 #### Reaching Phase Consistency: The Same Chunks in Every Phase
 
@@ -257,7 +257,7 @@ The flag is available on these wrappers:
 - `BatchPrefillWithRaggedKVCacheWrapper`: prefill on a ragged KV cache
 - `BatchDecodeWithPagedKVCacheWrapper`: decode on a paged KV cache
 
-All of them take BF16 queries and return BF16 outputs, on SM100, SM103, and SM107. They support BF16, FP8, and packed NVFP4 KV caches, causal and non-causal masks, custom masks, attention sinks, and the log-sum-exp output.
+All of them take BF16 queries and return BF16 outputs, at head dimensions 64, 128, and 256, on SM100, SM103, and SM107. They support BF16, FP8, and packed NVFP4 KV caches, causal and non-causal masks, custom masks, attention sinks, and the log-sum-exp output.
 
 For example, the fingerprint of a prefill class is `flashinfer.batch_invariant.fingerprint("BatchPrefillWithPagedKVCacheWrapper", head_dim=128, causal=True)`.
 
@@ -320,25 +320,25 @@ Because the state advances in whole chunks, three rules apply:
 
 **Key results**
 
-- **Against the batch-invariant mode vLLM uses today, FlashInfer is 2.4x faster for decode and 3.1x faster for prefill on average, and faster in all cells but one.** vLLM's mode runs its own FlashAttention-2 kernel with one split.
-- **Against FlashInfer's regular kernels, the batch-invariant mode runs at 0.87x for decode at a batch size of 256 and 0.72x for prefill on average.** Each is the geometric mean over all shapes, against the fastest regular backend for each shape. Decode is at 0.71x at a batch size of 16 and 0.75x at a batch size of 64.
+- **Against the batch-invariant mode vLLM uses today, FlashInfer is 2.5x faster for decode and 3.5x faster for prefill on average, and faster in all cells but one.** vLLM's mode runs its own FlashAttention-2 kernel with one split.
+- **Against FlashInfer's regular kernels, the batch-invariant mode runs at 0.89x for decode at a batch size of 256 and 0.77x for prefill on average.** Each is the geometric mean over all shapes, against the fastest regular backend for each shape. Decode is at 0.72x at a batch size of 16 and 0.75x at a batch size of 64.
 
-We measure at the attention shapes of four current models:
+We measure at the attention shapes of three current models:
 
 | Model | Query heads | KV heads | Head dimension |
 | --- | --- | --- | --- |
 | Nemotron-3.5-Lightning (30B-A3B) | 32 | 2 | 128 |
-| Qwen3.8-Flash-Next | 24 | 2 | 256 |
 | MiniMax-M3.1-Flash | 64 | 4 | 128 |
 | Qwen3-8B | 32 | 8 | 128 |
+
+The [softmax appendix](#appendix-softmax-other) adds Qwen3.8-Flash-Next (24 query heads, 2 KV heads, head dimension 256). Prefill at head dimension 256 is not tuned yet in v0.7.7.
 
 Measurements are per layer call on one GPU of an NVIDIA Vera Rubin NVL4 system and of an NVIDIA GB300 system, with FlashInfer v0.7.7, BF16 queries, a BF16 KV cache, a causal mask, and page size 16. Ratios follow part 1's convention: **comparator latency / FI batch-invariant latency, so values above 1x favor the batch-invariant mode.** The [softmax appendix](#appendix-softmax-other) has the timing procedure and the software versions.
 
 In the charts, FI is FlashInfer and BI is batch invariant. Each bar is a geometric mean over the shapes of its panel, and bars above 1x favor the batch-invariant mode. An average in the text is the geometric mean over the shapes it names, on both systems. The workloads are:
 
 - **Decode** is one new token per request, at batch sizes of 16, 64, and 256, over KV lengths of 1024, 4096, 8192, and 32,768 tokens. We leave out smaller batch sizes, because a reinforcement learning rollout runs many requests at once.
-- **Prefill, full** starts from an empty cache: 1 sequence of 1024, 4096, 8192, or 32,768 tokens; 8 sequences of 2048 tokens; and 32 sequences of 1024 tokens.
-- **Prefill, continuation** adds new tokens after a cached prefix: 2048 new tokens after 6144 or 30,720 cached tokens, and 8 sequences of 1024 new tokens after 1024 cached tokens.
+- **Prefill** covers nine shapes. Six start from an empty cache: 1 sequence of 1024, 4096, 8192, or 32,768 tokens; 8 sequences of 2048 tokens; and 32 sequences of 1024 tokens. Three add new tokens after a cached prefix: 2048 new tokens after 6144 or 30,720 cached tokens, and 8 sequences of 1024 new tokens after 1024 cached tokens.
 
 The [softmax appendix](#appendix-softmax-other) has these results as tables of geometric means, and the same comparison for FP8 and NVFP4 KV caches and for page size 1.
 
@@ -346,35 +346,35 @@ The [softmax appendix](#appendix-softmax-other) has these results as tables of g
 
 We compare with two alternatives. The first is the fastest non-batch-invariant FlashInfer backend. It shows what the guarantee costs. The second is vLLM's batch-invariant mode (`VLLM_BATCH_INVARIANT=1`), which runs vLLM's own FlashAttention-2 kernel with the number of KV splits fixed to one. That disables the KV split.
 
-![Bar chart of the softmax decode ratio on Vera Rubin NVL4 and GB300 for four models, with vLLM's FlashAttention-2 with one split and the fastest regular FlashInfer backend each over the FlashInfer batch-invariant mode.](/assets/imgs/rl-ready-attention/softmax-decode-overview.svg)
+![Bar chart of the softmax decode ratio on Vera Rubin NVL4 and GB300 for three models, with vLLM's FlashAttention-2 with one split and the fastest regular FlashInfer backend each over the FlashInfer batch-invariant mode.](/assets/imgs/rl-ready-attention/softmax-decode-bars.svg)
 
-*Decode: comparator / FI batch-invariant latency, per layer call. Green bars are vLLM's FlashAttention-2 with one split [BI], and grey bars are the fastest FI regular backend [non-BI]. Each bar is the geometric mean over the KV lengths. The appendix has the heat map of every shape.*
+*Decode: each kernel's latency / FI batch-invariant latency, per layer call. Dark bars are the FlashInfer batch-invariant mode itself, at 1.00x; a shorter bar is a faster kernel and a longer bar a slower one. Grey bars are the fastest FI regular backend [non-BI], and green bars are vLLM's FlashAttention-2 with one split [BI]. Each grey or green bar is the geometric mean over the KV lengths. The appendix has the heat map of every shape.*
 
-**Decode: 0.87x of the fastest regular backend at a batch size of 256, and 0.71x to 0.75x at batch sizes of 16 and 64.**
+**Decode: 0.89x of the fastest regular backend at a batch size of 256, and 0.72x to 0.75x at batch sizes of 16 and 64.**
 
-The ratio improves as a call has more work. At a batch size of 256, every cell is between 0.75x and 1.00x. At batch sizes of 16 and 64, the three models with 12 or 16 query heads per KV head are between 0.39x and 0.91x. The lowest cells are at the shortest KV length (1024 keys).
+The ratio improves as a call has more work. At a batch size of 256, every cell is between 0.79x and 1.00x. At batch sizes of 16 and 64, the two models with 16 query heads per KV head are between 0.39x and 0.91x. The lowest cells are at the shortest KV length (1024 keys). These two models have more than 8 query rows per KV head, so they use the 128-row tile without the swap, which has a higher fixed cost per call. That cost shows most when a call has little work.
 
 Qwen3-8B is the exception. Its decode tile has 4 query rows, so our kernel swaps the MMA inputs and pads to 8 rows. Its cells are between 0.86x and 1.02x of the fastest regular backend at all three batch sizes.
 
 The cost comes from fixing what a regular kernel tunes for each shape. Adapting the chunk size to the workload can help a lot: the right chunk size fills the GPU evenly and keeps wave quantization small. Our chunk size is fixed for every shape. The merge at the end of every chunk also adds cost.
 
-These numbers are for v0.7.7. Work is in progress to add cuDNN's batch-invariant attention kernels behind the same flag ([flashinfer#10406](https://github.com/flashinfer-ai/flashinfer/pull/10406)), which will bring further performance improvements and support.
+These numbers are for v0.7.7. cuDNN ships batch-invariant attention kernels of its own, and [flashinfer#10406](https://github.com/flashinfer-ai/flashinfer/pull/10406) (in review) puts them behind the same flag on Hopper (SM90) and on SM120 and SM121. On SM100, SM103, and SM107, the flag keeps the FlashInfer kernels described here.
 
-**FlashInfer is faster than vLLM's batch-invariant mode in all cells but one, from 0.97x to 13.7x: 2.4x on average for decode and 3.1x for prefill.**
+**FlashInfer is faster than vLLM's batch-invariant mode in all cells but one, from 0.97x to 13.7x: 2.5x on average for decode and 3.5x for prefill.**
 
-With one split, one CTA walks the whole KV length of a request. That is what makes it batch invariant. Our kernels split the KV length into fixed-size chunks, so a long request spreads over many SMs. The gap is largest at a batch size of 16, where the cells are between 2.4x and 13.7x. At a batch size of 256, they are between 1.1x and 2.2x.
+With one split, one CTA walks the whole KV length of a request. That is what makes it batch invariant. Our kernels split the KV length into fixed-size chunks, so a long request spreads over many SMs. The gap is largest at a batch size of 16, where the cells are between 2.4x and 13.7x. At a batch size of 256, they are between 1.5x and 2.2x.
 
-![Bar chart of the softmax prefill ratio on Vera Rubin NVL4 and GB300 for four models, with vLLM's FlashAttention-2 with one split and the fastest regular FlashInfer backend each over the FlashInfer batch-invariant mode.](/assets/imgs/rl-ready-attention/softmax-prefill-overview.svg)
+![Bar chart of the softmax prefill ratio on Vera Rubin NVL4 and GB300 for three models, with vLLM's FlashAttention-2 with one split and the fastest regular FlashInfer backend each over the FlashInfer batch-invariant mode.](/assets/imgs/rl-ready-attention/softmax-prefill-bars.svg)
 
-*Prefill: comparator / FI batch-invariant latency, per layer call. Green bars are vLLM's FlashAttention-2 with one split [BI], and grey bars are the fastest FI regular backend [non-BI]. Each bar is the geometric mean over its prefill shapes. The appendix has the heat map of every shape.*
+*Prefill: each kernel's latency / FI batch-invariant latency, per layer call. Dark bars are the FlashInfer batch-invariant mode itself, at 1.00x; a shorter bar is a faster kernel and a longer bar a slower one. Grey bars are the fastest FI regular backend [non-BI], and green bars are vLLM's FlashAttention-2 with one split [BI]. Each grey or green bar is the geometric mean over its prefill shapes. The appendix has the heat map of every shape.*
 
-**Prefill: 0.72x on average, and 0.59x to 0.78x by model.**
+**Prefill: 0.77x on average.**
 
-On average, full shapes are at 0.74x and continuation shapes are at 0.68x. The cells range from 0.49x to 1.23x.
+The three models are close to each other, at 0.77x to 0.78x. The cells range from 0.64x to 1.23x. A single 1024-token sequence is the one prefill shape at parity or faster (0.98x to 1.23x).
 
-Head dimension 256 is the slowest row on both systems, with cells between 0.49x and 0.84x. At this head dimension the regular backend that wins is `trtllm-gen`, `cudnn`, or `fa2`. A single 1024-token sequence is the one prefill shape at parity or faster (0.98x to 1.23x at head dimension 128).
+Head dimension 256 is slower. Qwen3.8-Flash-Next is at 0.59x on average for prefill, with cells between 0.49x and 0.84x. The appendix has its numbers.
 
-Against vLLM, the prefill cells are between 1.7x and 4.7x.
+Against vLLM, the prefill cells are between 1.9x and 4.7x.
 
 ### Linear Attention
 
@@ -404,9 +404,9 @@ Measurements are per layer call on one GPU, in kernel time: the sum of the durat
 
 The chart also shows the trade-off behind this design: a phase-consistent implementation has to choose one algorithm for both phases, shaped either like prefill or like decode. The two GDN paths of zero-mismatch-rl are a clear example. Its chunk replay keeps the chunkwise prefill arithmetic, so its prefill is close to ours and its decode step, which re-runs the open chunk, is several times slower. Its serial kernel keeps the per-token recurrence, so its decode step is close to ours and its prefill is many times slower.
 
-![Geometric mean and range of the time ratio of other linear attention kernels against FlashInfer's batch-invariant class on GB300, per layer and phase: FlashInfer's regular kernels in gray, phase-consistent open-source paths in green, and the vLLM Triton kernels, which are not phase-consistent, in blue.](/assets/imgs/rl-ready-attention/linear-comparison-overview.svg)
+![Geometric mean and range of the time ratio of other linear attention kernels against FlashInfer's batch-invariant class on GB300, per layer and phase: the batch-invariant class itself as the 1.00x reference bar, FlashInfer's regular kernels in gray, phase-consistent open-source paths in green, and the vLLM Triton kernels, which are not phase-consistent, in blue.](/assets/imgs/rl-ready-attention/linear-comparison-bars.svg)
 
-*Other kernel's time / FlashInfer batch-invariant time, per layer call; above 1x the batch-invariant class is faster. Each bar is the geometric mean over 1 to 256 requests per decode step (or the prefill shapes of the appendix) and both layer shapes of the operator; the whisker spans the lowest and highest cell.*
+*Each kernel's time / FlashInfer batch-invariant time, per layer call. The first bar of each panel is the FlashInfer batch-invariant class itself, at 1.00x; a shorter bar is a faster kernel and a longer bar a slower one. Each other bar is the geometric mean over 1 to 256 requests per decode step (or the prefill shapes of the appendix) and both layer shapes of the operator; the whisker spans the lowest and highest cell.*
 
 The appendix has the comparison with FlashInfer's regular kernels [cell by cell](#appendix-linear-vs-regular), the chart [bar by bar](#appendix-linear-oss-bars), including where the class is behind, and what the timings cover. They are layer calls on random inputs on one node, not end-to-end serving numbers.
 
@@ -420,7 +420,7 @@ These tables use the same systems, timing, and columns as the softmax part of th
 
 In the table headers, FI is FlashInfer, BI is batch invariant, and FA2 is vLLM's FlashAttention-2 kernel. The tag [BI] or [non-BI] says whether the comparator is batch invariant.
 
-**BF16 KV cache, page size 16.** These tables are the bars of the Performance section as numbers. The heat maps under them show every shape.
+**BF16 KV cache, page size 16.** These tables give the geometric means behind the Performance section, with Qwen3.8-Flash-Next added. Prefill is split in two columns: full shapes start from an empty cache, and continuation shapes add new tokens after a cached prefix. The heat maps under the tables show every shape.
 
 | Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -469,7 +469,7 @@ In the table headers, FI is FlashInfer, BI is batch invariant, and FA2 is vLLM's
 
 </details>
 
-For every table, the comparator is the fastest regular backend that runs. Not every regular backend supports these cases. With an FP8 KV cache, `cute-dsl` does not run, `cudnn` runs only prefill at head dimension 128, and `trtllm-gen` runs only decode. With an NVFP4 KV cache, only `fa2` runs. At page size 1, `cute-dsl` and `trtllm-gen` do not run, and on Vera Rubin NVL4 `cudnn` is left out for decode at head dimension 128, because its output is wrong there.
+For every table, the comparator is the fastest regular backend that runs. Not every regular backend supports these cases. With an FP8 KV cache, `cute-dsl` does not run, `cudnn` runs only prefill at head dimension 128, and `trtllm-gen` runs only decode. With an NVFP4 KV cache, only `fa2` runs. At page size 1, `cute-dsl` and `trtllm-gen` do not run, and on Vera Rubin NVL4 `cudnn` is not included for decode at head dimension 128.
 
 **FP8 (E4M3) KV cache, page size 16.** Prefill is 1.2x to 2.1x faster than the regular backends. Decode is slower (0.44x to 0.85x), most of all at head dimension 256.
 
@@ -501,7 +501,7 @@ For every table, the comparator is the fastest regular backend that runs. Not ev
 | MiniMax-M3.1-Flash | 0.93x | 0.79x | 0.94x | 2.02x | 2.12x |
 | Qwen3-8B | 0.93x | 0.86x | 0.87x | 2.09x | 2.06x |
 
-**BF16 KV cache, page size 1.** With one key per page, every key needs its own page-table lookup. Our kernels take 1.2x to 4.7x of their page size 16 time. The regular backends that still run slow down as well, so some cells are closer to parity than at page size 16. At head dimension 128, the decode rows of the two systems have different comparators, because `cudnn` is left out on Vera Rubin NVL4. Use a larger page size where the serving framework allows it.
+**BF16 KV cache, page size 1.** With one key per page, every key needs its own page-table lookup. Our kernels take 1.2x to 4.7x of their page size 16 time. The regular backends that still run slow down as well, so some cells are closer to parity than at page size 16. At head dimension 128, the decode rows of the two systems have different comparators, because `cudnn` is not included on Vera Rubin NVL4. Use a larger page size where the serving framework allows it.
 
 | Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
 | --- | ---: | ---: | ---: | ---: | ---: |
