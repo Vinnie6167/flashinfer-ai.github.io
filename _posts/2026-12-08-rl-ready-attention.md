@@ -420,33 +420,33 @@ These tables use the same systems, timing, and columns as the softmax part of th
 
 In the table headers, FI is FlashInfer, BI is batch invariant, and FA2 is vLLM's FlashAttention-2 kernel. The tag [BI] or [non-BI] says whether the comparator is batch invariant.
 
-**BF16 KV cache, page size 16.** These tables give the geometric means behind the Performance section, with Qwen3.8-Flash-Next added. Prefill is split in two columns: full shapes start from an empty cache, and continuation shapes add new tokens after a cached prefix. The heat maps under the tables show every shape.
+**BF16 KV cache, page size 16.** These tables give the geometric means behind the Performance section, with Qwen3.8-Flash-Next added. The heat maps under the tables show every shape.
 
-| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **Vera Rubin NVL4** | | | | | |
-| Nemotron-3.5-Lightning | 0.62x | 0.63x | 0.83x | 0.85x | 0.83x |
-| Qwen3.8-Flash-Next | 0.67x | 0.73x | 0.79x | 0.58x | 0.53x |
-| MiniMax-M3.1-Flash | 0.70x | 0.74x | 0.89x | 0.82x | 0.77x |
-| Qwen3-8B | 0.94x | 0.97x | 0.94x | 0.84x | 0.83x |
-| **GB300** | | | | | |
-| Nemotron-3.5-Lightning | 0.58x | 0.63x | 0.81x | 0.76x | 0.66x |
-| Qwen3.8-Flash-Next | 0.69x | 0.77x | 0.81x | 0.64x | 0.55x |
-| MiniMax-M3.1-Flash | 0.62x | 0.66x | 0.90x | 0.76x | 0.70x |
-| Qwen3-8B | 0.93x | 0.97x | 0.99x | 0.74x | 0.66x |
+| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill |
+| --- | ---: | ---: | ---: | ---: |
+| **Vera Rubin NVL4** | | | | |
+| Nemotron-3.5-Lightning | 0.62x | 0.63x | 0.83x | 0.84x |
+| Qwen3.8-Flash-Next | 0.67x | 0.73x | 0.79x | 0.56x |
+| MiniMax-M3.1-Flash | 0.70x | 0.74x | 0.89x | 0.80x |
+| Qwen3-8B | 0.94x | 0.97x | 0.94x | 0.84x |
+| **GB300** | | | | |
+| Nemotron-3.5-Lightning | 0.58x | 0.63x | 0.81x | 0.73x |
+| Qwen3.8-Flash-Next | 0.69x | 0.77x | 0.81x | 0.61x |
+| MiniMax-M3.1-Flash | 0.62x | 0.66x | 0.90x | 0.74x |
+| Qwen3-8B | 0.93x | 0.97x | 0.99x | 0.71x |
 
-| FA2 with one split [BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **Vera Rubin NVL4** | | | | | |
-| Nemotron-3.5-Lightning | 6.63x | 2.86x | 2.16x | 3.29x | 4.07x |
-| Qwen3.8-Flash-Next | 5.23x | 2.04x | 1.39x | 2.12x | 2.35x |
-| MiniMax-M3.1-Flash | 4.70x | 1.77x | 1.87x | 3.40x | 4.12x |
-| Qwen3-8B | 4.29x | 2.52x | 1.68x | 3.28x | 4.00x |
-| **GB300** | | | | | |
-| Nemotron-3.5-Lightning | 5.35x | 2.11x | 1.53x | 3.32x | 3.62x |
-| Qwen3.8-Flash-Next | 4.51x | 1.59x | 1.19x | 2.32x | 2.51x |
-| MiniMax-M3.1-Flash | 3.58x | 1.26x | 1.72x | 3.26x | 3.67x |
-| Qwen3-8B | 3.07x | 1.83x | 1.67x | 3.30x | 3.61x |
+| FA2 with one split [BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill |
+| --- | ---: | ---: | ---: | ---: |
+| **Vera Rubin NVL4** | | | | |
+| Nemotron-3.5-Lightning | 6.63x | 2.86x | 2.16x | 3.53x |
+| Qwen3.8-Flash-Next | 5.23x | 2.04x | 1.39x | 2.20x |
+| MiniMax-M3.1-Flash | 4.70x | 1.77x | 1.87x | 3.63x |
+| Qwen3-8B | 4.29x | 2.52x | 1.68x | 3.50x |
+| **GB300** | | | | |
+| Nemotron-3.5-Lightning | 5.35x | 2.11x | 1.53x | 3.42x |
+| Qwen3.8-Flash-Next | 4.51x | 1.59x | 1.19x | 2.38x |
+| MiniMax-M3.1-Flash | 3.58x | 1.26x | 1.72x | 3.39x |
+| Qwen3-8B | 3.07x | 1.83x | 1.67x | 3.40x |
 
 <details markdown="1">
   <summary>Heat maps: every decode and prefill shape, against FlashInfer's regular backends and against FlashAttention-2 with one split</summary>
@@ -471,50 +471,50 @@ In the table headers, FI is FlashInfer, BI is batch invariant, and FA2 is vLLM's
 
 For every table, the comparator is the fastest regular backend that runs. Not every regular backend supports these cases. With an FP8 KV cache, `cute-dsl` does not run, `cudnn` runs only prefill at head dimension 128, and `trtllm-gen` runs only decode. With an NVFP4 KV cache, only `fa2` runs. At page size 1, `cute-dsl` and `trtllm-gen` do not run, and on Vera Rubin NVL4 `cudnn` is not included for decode at head dimension 128.
 
-**FP8 (E4M3) KV cache, page size 16.** Prefill is 1.2x to 2.1x faster than the regular backends. Decode is slower (0.44x to 0.85x), most of all at head dimension 256.
+**FP8 (E4M3) KV cache, page size 16.** Prefill is 1.25x to 1.97x faster than the regular backends. Decode is slower (0.44x to 0.85x), most of all at head dimension 256.
 
-| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **Vera Rubin NVL4** | | | | | |
-| Nemotron-3.5-Lightning | 0.62x | 0.78x | 0.71x | 1.43x | 1.65x |
-| Qwen3.8-Flash-Next | 0.59x | 0.76x | 0.65x | 1.97x | 1.95x |
-| MiniMax-M3.1-Flash | 0.67x | 0.85x | 0.71x | 1.28x | 1.46x |
-| Qwen3-8B | 0.85x | 0.68x | 0.68x | 1.47x | 1.69x |
-| **GB300** | | | | | |
-| Nemotron-3.5-Lightning | 0.65x | 0.63x | 0.71x | 1.34x | 1.27x |
-| Qwen3.8-Flash-Next | 0.51x | 0.46x | 0.44x | 1.89x | 2.10x |
-| MiniMax-M3.1-Flash | 0.67x | 0.64x | 0.71x | 1.24x | 1.28x |
-| Qwen3-8B | 0.74x | 0.73x | 0.73x | 1.38x | 1.30x |
+| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill |
+| --- | ---: | ---: | ---: | ---: |
+| **Vera Rubin NVL4** | | | | |
+| Nemotron-3.5-Lightning | 0.62x | 0.78x | 0.71x | 1.50x |
+| Qwen3.8-Flash-Next | 0.59x | 0.76x | 0.65x | 1.97x |
+| MiniMax-M3.1-Flash | 0.67x | 0.85x | 0.71x | 1.34x |
+| Qwen3-8B | 0.85x | 0.68x | 0.68x | 1.54x |
+| **GB300** | | | | |
+| Nemotron-3.5-Lightning | 0.65x | 0.63x | 0.71x | 1.32x |
+| Qwen3.8-Flash-Next | 0.51x | 0.46x | 0.44x | 1.96x |
+| MiniMax-M3.1-Flash | 0.67x | 0.64x | 0.71x | 1.25x |
+| Qwen3-8B | 0.74x | 0.73x | 0.73x | 1.35x |
 
 **Packed NVFP4 KV cache, page size 16.** The comparator is `fa2`, the only regular backend that runs. At head dimension 128, prefill is 1.8x to 2.1x faster and decode is at 0.79x to 1.10x. Decode at head dimension 256 is the weak row (0.42x to 0.50x).
 
-| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **Vera Rubin NVL4** | | | | | |
-| Nemotron-3.5-Lightning | 1.10x | 0.95x | 1.02x | 1.87x | 1.97x |
-| Qwen3.8-Flash-Next | 0.46x | 0.42x | 0.42x | 1.15x | 1.09x |
-| MiniMax-M3.1-Flash | 1.03x | 1.07x | 0.94x | 1.81x | 1.84x |
-| Qwen3-8B | 0.98x | 1.03x | 0.87x | 1.90x | 1.97x |
-| **GB300** | | | | | |
-| Nemotron-3.5-Lightning | 0.93x | 0.89x | 0.86x | 2.09x | 2.05x |
-| Qwen3.8-Flash-Next | 0.50x | 0.49x | 0.47x | 1.34x | 1.42x |
-| MiniMax-M3.1-Flash | 0.93x | 0.79x | 0.94x | 2.02x | 2.12x |
-| Qwen3-8B | 0.93x | 0.86x | 0.87x | 2.09x | 2.06x |
+| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill |
+| --- | ---: | ---: | ---: | ---: |
+| **Vera Rubin NVL4** | | | | |
+| Nemotron-3.5-Lightning | 1.10x | 0.95x | 1.02x | 1.90x |
+| Qwen3.8-Flash-Next | 0.46x | 0.42x | 0.42x | 1.13x |
+| MiniMax-M3.1-Flash | 1.03x | 1.07x | 0.94x | 1.82x |
+| Qwen3-8B | 0.98x | 1.03x | 0.87x | 1.92x |
+| **GB300** | | | | |
+| Nemotron-3.5-Lightning | 0.93x | 0.89x | 0.86x | 2.08x |
+| Qwen3.8-Flash-Next | 0.50x | 0.49x | 0.47x | 1.36x |
+| MiniMax-M3.1-Flash | 0.93x | 0.79x | 0.94x | 2.06x |
+| Qwen3-8B | 0.93x | 0.86x | 0.87x | 2.08x |
 
 **BF16 KV cache, page size 1.** With one key per page, every key needs its own page-table lookup. Our kernels take 1.2x to 4.7x of their page size 16 time. The regular backends that still run slow down as well, so some cells are closer to parity than at page size 16. At head dimension 128, the decode rows of the two systems have different comparators, because `cudnn` is not included on Vera Rubin NVL4. Use a larger page size where the serving framework allows it.
 
-| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill, full | Prefill, continuation |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| **Vera Rubin NVL4** | | | | | |
-| Nemotron-3.5-Lightning | 0.46x | 0.38x | 0.38x | 0.69x | 0.73x |
-| Qwen3.8-Flash-Next | 0.54x | 0.52x | 0.63x | 0.96x | 0.99x |
-| MiniMax-M3.1-Flash | 0.43x | 0.35x | 0.32x | 0.61x | 0.65x |
-| Qwen3-8B | 0.52x | 0.51x | 0.38x | 0.71x | 0.74x |
-| **GB300** | | | | | |
-| Nemotron-3.5-Lightning | 0.42x | 0.40x | 0.34x | 0.70x | 0.67x |
-| Qwen3.8-Flash-Next | 0.50x | 0.50x | 0.45x | 0.78x | 0.90x |
-| MiniMax-M3.1-Flash | 0.42x | 0.35x | 0.40x | 0.65x | 0.70x |
-| Qwen3-8B | 1.00x | 0.88x | 0.92x | 0.73x | 0.69x |
+| Fastest FI regular [non-BI] / FI BI | Decode, batch size 16 | Decode, batch size 64 | Decode, batch size 256 | Prefill |
+| --- | ---: | ---: | ---: | ---: |
+| **Vera Rubin NVL4** | | | | |
+| Nemotron-3.5-Lightning | 0.46x | 0.38x | 0.38x | 0.71x |
+| Qwen3.8-Flash-Next | 0.54x | 0.52x | 0.63x | 0.97x |
+| MiniMax-M3.1-Flash | 0.43x | 0.35x | 0.32x | 0.62x |
+| Qwen3-8B | 0.52x | 0.51x | 0.38x | 0.72x |
+| **GB300** | | | | |
+| Nemotron-3.5-Lightning | 0.42x | 0.40x | 0.34x | 0.69x |
+| Qwen3.8-Flash-Next | 0.50x | 0.50x | 0.45x | 0.82x |
+| MiniMax-M3.1-Flash | 0.42x | 0.35x | 0.40x | 0.67x |
+| Qwen3-8B | 1.00x | 0.88x | 0.92x | 0.71x |
 
 <a id="appendix-linear-methodology"></a>
 
