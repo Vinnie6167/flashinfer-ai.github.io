@@ -406,7 +406,7 @@ Shapes are read from the model configurations published on Hugging Face on 2026-
 
 Several open-source projects now address numerical consistency for linear attention; the appendix has a [functional comparison](#appendix-linear-functional). We timed the ones whose kernels build for our hardware, at the same layer shapes and on the same GPU as FlashInfer. A bar is labelled **phase-consistent** when its decode and prefill return the same bits for the same tokens, and **not phase-consistent** when they are different kernels that agree only to a tolerance. We verified each label by comparing layer outputs bit for bit. The gray bars are FlashInfer's own regular kernels, which are not batch invariant, and show what the guarantee costs against the fastest path FlashInfer has without it.
 
-Measurements are per layer call on one GPU, in kernel time: the sum of the durations of a call's kernels. Decode steps are replayed as CUDA graphs, as in part 1. Prefill calls run eagerly, so their kernel time leaves out the host time between launches, which the third "Key results" bullet gives for KDA. Ratios follow part 1's convention: **comparator latency / FI batch-invariant latency, so values above 1x favor the batch-invariant mode.** The numbers are from a GB300 system, the one on which every implementation we compare builds, unless a sentence names another. The [linear attention appendix](#appendix-linear-methodology) has the timing procedure, the source revisions, and a heat map for every measured cell on Vera Rubin NVL72, Vera Rubin NVL4, GB300 and GB200.
+Measurements are per layer call on one GPU, in kernel time: the sum of the durations of a call's kernels. The FlashInfer numbers, for the batch-invariant class and for the regular kernels, are measured on v0.7.8. Decode steps are replayed as CUDA graphs, as in part 1. Prefill calls run eagerly, so their kernel time leaves out the host time between launches, which the third "Key results" bullet gives for KDA. Ratios follow part 1's convention: **comparator latency / FI batch-invariant latency, so values above 1x favor the batch-invariant mode.** The numbers are from a GB300 system, the one on which every implementation we compare builds, unless a sentence names another. The [linear attention appendix](#appendix-linear-methodology) has the timing procedure, the source revisions, and a heat map for every measured cell on Vera Rubin NVL72, Vera Rubin NVL4, GB300 and GB200.
 
 The chart also shows the trade-off behind this design: a phase-consistent implementation has to choose one algorithm for both phases, shaped either like prefill or like decode. The two GDN paths of zero-mismatch-rl are a clear example. Its chunk replay keeps the chunkwise prefill arithmetic, so its prefill is close to ours and its decode step, which re-runs the open chunk, is several times slower. Its serial kernel keeps the per-token recurrence, so its decode step is close to ours and its prefill is many times slower.
 
@@ -526,7 +526,7 @@ For every table, the comparator is the fastest regular backend that runs. Not ev
 
 ## Appendix: Linear Attention Methodology and Software
 
-All linear attention numbers in the Performance section and in this appendix were measured on 2026-12-15 on one GPU of each system, with no other process on that GPU at the start or the end of a run.
+All linear attention numbers in the Performance section and in this appendix were measured on 2026-12-15 with FlashInfer v0.7.8 on one GPU of each system, with no other process on that GPU at the start or the end of a run.
 
 | System | Architecture | SMs | NVIDIA driver |
 | --- | --- | ---: | --- |
@@ -545,7 +545,7 @@ All linear attention numbers in the Performance section and in this appendix wer
 | CuTe DSL | 4.8.0 |
 | Triton (for the vLLM kernels) | 3.9.0 |
 | CuTe DSL and PyTorch for the zero-mismatch-rl FP32-state kernels | 4.8.1 (its pin), 2.14.0 |
-| FlashInfer source | branch `release-v0.7.8` at `d8ae394bbd0c11f6cb3ed3440cfc9e0d4da0774c` (tag `v0.7.8rc4`) |
+| FlashInfer source | v0.7.8: branch `release-v0.7.8` at `d8ae394bbd0c11f6cb3ed3440cfc9e0d4da0774c` (tag `v0.7.8rc4`) |
 | FlashInfer class fingerprints | `gdn-bf16-c64-8c2a86f63f97db0e`, `kda-bf16-c16-engine-f322c8575472a18a` (a hash of the class sources, the same on the four systems; output bits are guaranteed per GPU architecture) |
 | vLLM source | `590ba965f9552ed70e3e3c7af075d48c0ce89798` |
 | SkyRL source | `0c1a0f02cd5726ffe28f41cb8f1e75f14c573a95` |
