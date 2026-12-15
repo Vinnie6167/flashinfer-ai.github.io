@@ -35,7 +35,15 @@ For each query, flash attention walks the KV sequence one tile at a time, and ke
 
 **Prefill** has many query tokens for each request. The kernel spreads the Q tiles over CTAs, and each CTA usually walks the whole KV length. The online softmax statistics carry through from the first key to the last.
 
+![Prefill drawn as the two attention matmuls. Four CTAs each take one Q tile and walk the whole KV length.](/assets/imgs/rl-ready-attention/softmax-kv-split-prefill.svg)
+
+*Prefill: each CTA takes one Q tile and walks the whole KV length.*
+
 **Decode** typically has very few query tokens for each request, often 1. One CTA per query token would leave most of the GPU idle at small batch sizes. So a regular decode kernel splits the KV length into parts, runs each part on its own CTA with its own statistics, and merges the parts at the end. This is the **KV split**.
+
+![Decode drawn as the two attention matmuls, without and with the KV split. Without the split, one CTA walks the whole KV length. With the split, the KV length is cut into four parts, one per CTA, and the four partial outputs are merged across CTAs.](/assets/imgs/rl-ready-attention/softmax-kv-split-decode.svg)
+
+*Decode without and with the KV split: the split turns one unit of work into several, each with its own statistics, and adds a merge across CTAs.*
 
 The two choices clash. A regular kernel picks the number of splits from the batch size and the KV length, so the statistics reset at different keys in different calls. For the same query token, the sum over the keys is then taken in a different order in decode than in prefill, and in a batch of 8 than in a batch of 64. A different order rounds differently, so the output bits can differ.
 
