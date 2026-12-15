@@ -31,7 +31,7 @@ How a layer meets this requirement depends on what it carries between calls. Sof
 
 ### Why Phase Consistency Is Hard for Softmax Attention: The KV Split
 
-For each query, flash attention walks the KV sequence one tile at a time, and keeps running statistics for the online softmax as it goes. For better performance, some kernels split the KV sequence across CTAs, and others walk it on one CTA. Prefill and decode kernels usually make different choices.
+For each query, flash attention walks the keys and values one KV tile at a time, and keeps running statistics for the online softmax as it goes. For better performance, some kernels split the KV length across CTAs, and others walk it on one CTA. Prefill and decode kernels usually make different choices.
 
 **Prefill** has many query tokens for each request. The kernel spreads the Q tiles over CTAs, and each CTA usually walks the whole KV length. The online softmax statistics carry through from the first key to the last.
 
@@ -47,25 +47,25 @@ For each query, flash attention walks the KV sequence one tile at a time, and ke
 
 The two choices clash. A regular kernel picks the number of splits from the batch size and the KV length, so the statistics reset at different keys in different calls. For the same query token, the sum over the keys is then taken in a different order in decode than in prefill, and in a batch of 8 than in a batch of 64. A different order rounds differently, so the output bits can differ.
 
-The common fix is to disable the KV split, but then decode loses its parallelism. Another option is to fix the split size, as FlashInfer's `fixed_split_size` does. That keeps the parallelism and is batch invariant, but it is not sufficient for bitwise identity across phases.
-
 ### Reaching Phase Consistency: The Same Chunks in Every Phase
 
-In contrast to disabling the KV split, our kernels reset the online softmax statistics after a fixed number of keys (512), in both prefill and decode. We call each piece a chunk, and its length the chunk size. Every chunk is independent, so the number of CTAs that a request's chunks run on can vary from call to call. The result is the same, as long as we merge the chunks in a consistent order. Decode keeps its parallelism, and prefill pays one merge for every chunk.
+The common fix is to disable the KV split, but then decode loses its parallelism. In contrast, our kernels reset the online softmax statistics after a fixed number of keys (512), in both prefill and decode. We call each piece a chunk, and its length the chunk size. Every chunk is independent, so the number of CTAs that a request's chunks run on can vary from call to call. The result is the same, as long as we merge the chunks in a consistent order. Decode keeps its parallelism, and prefill pays one merge for every chunk.
 
-![Flash attention as two matmuls, with the parameters that batch invariance fixes](/assets/imgs/rl-ready-attention/attention-parameters.svg)
-
-*Flash attention and its kernel knobs.*
-
-Our kernels are persistent kernels following the flash attention algorithm. We split the Q sequence into "Q tile size" segments. A unit of work is one Q tile with either all of its KV chunks or one of them, and each CTA walks through many units, one after another (see the upper half of the figure above). A CTA walks through a chunk one KV tile at a time. For each KV tile, it computes the two matmuls as a series of MMA instructions, where each instruction covers "MMA step size" elements of the feature dimension (see the lower half of the figure above). For each chunk, the CTA produces a partial output for its Q tile: the output so far, with the running max and sum that online softmax keeps. The partial outputs of a Q tile are then merged in chunk order.
-
-When the chunks run on several CTAs, each CTA writes its partial output to global memory. The partial outputs are then merged by a second kernel, or by the last CTA to finish. The order and the arithmetic are the same either way.
+For each chunk, a CTA produces a partial output for its Q tile: the output so far, with the running max and sum that online softmax keeps. The partial outputs of a Q tile are then merged in chunk order. When the chunks run on several CTAs, each CTA writes its partial output to global memory, and the partial outputs are merged by a second kernel, or by the last CTA to finish. The order and the arithmetic are the same either way.
 
 ![Four chunks merged in chunk order in two ways: one CTA walks every chunk and keeps a running merged state, or four CTAs write their partial outputs to global memory and a second kernel or the last CTA to finish merges them. Both give the same bits.](/assets/imgs/rl-ready-attention/softmax-merge-order.svg)
 
 *Merge order: a running state takes the partial outputs in one at a time, in chunk order, on one CTA or on many.*
 
+**Note:** FlashInfer's regular FA2 kernels already have a `fixed_split_size` option, which is the same idea. It makes a call batch invariant, but the prefill and decode kernels still compute each split differently, so it is not sufficient for bitwise identity across phases. The batch-invariant mode also fixes the arithmetic inside each chunk, as the next section describes.
+
 ### Fixed Kernel Knobs
+
+![Flash attention as two matmuls, with the kernel knobs that the numerical class fixes](/assets/imgs/rl-ready-attention/attention-parameters.svg)
+
+*Flash attention and its kernel knobs.*
+
+Our kernels split the Q sequence into "Q tile size" segments. Each CTA takes one piece of work at a time: a Q tile, paired with one or more of its KV chunks (see the upper half of the figure above). Within a chunk, the CTA walks one KV tile at a time. For each KV tile, it computes the two matmuls as a series of MMA instructions, where each instruction covers "MMA step size" elements of the feature dimension (see the lower half of the figure above).
 
 Softmax attention reduces over two dimensions: the feature dimension (as a GEMM does) and the sequence. The following, as pictured in the kernel knobs figure, impact these reductions:
 
@@ -79,7 +79,7 @@ A change in any of these can result in values being summed in a different orderi
 
 *Online softmax and the KV tile size: the tile size sets where the running state is rescaled and rounded.*
 
-In addition to fixing the chunk size, we need to make sure that a token's chunk assignment never changes. When defining chunks, we can either start assigning from the beginning of the sequence (left to right), or from the end (right to left). If we start from the end, then with a chunk size of 512, a sequence length of 512 and a sequence length of 513 the first token would share its chunk with different tokens. Thus, our kernels force the former.
+In addition to fixing the chunk size, we need to make sure that a token's chunk assignment never changes. There are many ways to cut a sequence into chunks, and not all of them have this property. For example, if we cut from the end of the sequence (right to left) with a chunk size of 512, then the first token shares its chunk with different tokens at a sequence length of 512 and at a sequence length of 513. Thus, our kernels always cut from the beginning of the sequence (left to right), so a token's chunk depends only on its position.
 
 ![Chunks of 512 keys cut left to right and right to left, for sequences of 512 and 513 keys. Cut left to right, key 0 stays in the same chunk. Cut right to left, it moves to a chunk of its own.](/assets/imgs/rl-ready-attention/softmax-chunk-assignment.svg)
 
@@ -91,17 +91,17 @@ Anything not impacting the reduction axis can be adjusted. This leaves four knob
 
 **The Q tile size.** A Q tile only groups query rows that are computed together. A reduction never happens across rows within a tile, so the tile size does not change any row's bits. The tile size can be any size the MMA instruction allows for the dimension that holds the query rows.
 
-**Swapping the A and B inputs of the MMA.** The `tcgen05` MMA instructions limit the M dimension to 64 or 128. Meanwhile, the N dimension of the `tcgen05` instructions is more flexible, ranging from 8 to 256. If our MMA instructions are always executed with M being aligned with the query dimension, we will have to apply padding when the number of query rows (one row per query token and query head that share a KV head) is not a multiple of M. In decode cases, there are often 8 or fewer query rows, and most of the computation would be on padded values.
+**Swapping the A and B inputs of the MMA.** The `tcgen05` MMA instructions limit the M dimension to 64 or 128. Meanwhile, the N dimension of the `tcgen05` instructions is more flexible, ranging from 8 to 256. If our MMA instructions are always executed with M being aligned with the query dimension, we will have to apply padding when the number of query rows (one row per query token and query head that share a KV head) is not a multiple of M. In decode cases, there are often 8 or fewer query rows, and most of the computation would be on padded values, since we have to pad to 64 or 128.
 
-To enable smaller Q tile sizes and less padding, we can swap the A and B inputs of the MMA instruction. This makes the query dimension align with the N dimension of the MMA, and the KV sequence length align with the M dimension of the MMA. Swapping inputs A and B in the MMA produces the transpose of the same result, with identical bits in every element, since the step size (K dimension) and step order stay the same. When the problem shape has 8 or fewer query rows per shared KV head, we swap the inputs. The query rows are then padded to 8 instead of to 128. The cost of swapping is that the scores for one query row are now spread across multiple threads, so we have to reduce across threads to compute each row's max and sum. This is a by-product of which TMEM lanes the MMA instruction writes out to. With more query rows, the swap saves less padding and still requires this communication. Therefore, with enough query rows, we do not swap the inputs. Our kernels use Q tiles of 8 rows with swapped inputs, and 128 rows without.
+To enable smaller Q tile sizes and less padding, we can swap the A and B inputs of the MMA instruction. This makes the query dimension align with the N dimension of the MMA, and the KV length align with the M dimension of the MMA. Swapping inputs A and B in the MMA produces the transpose of the same result, with identical bits in every element, since the step size (K dimension) and step order stay the same. When the problem shape has 8 or fewer query rows per shared KV head, we swap the inputs. The query rows are then padded to 8 instead of to 128. The cost of swapping is that the scores for one query row are now spread across multiple threads, so we have to reduce across threads to compute each row's max and sum. This is a by-product of which TMEM lanes the MMA instruction writes out to. With more query rows, the swap saves less padding and still requires this communication. Therefore, with enough query rows, we do not swap the inputs. Our kernels use Q tiles of 8 rows with swapped inputs, and 128 rows without.
 
-![The MMA instruction, the scores in TMEM, and the row max and sum, without and with the swap. Without the swap, the Q tile is the A input on the M dimension (64 or 128 rows), each query row is one TMEM lane, and the reduction happens within a thread. With the swap, the Q tile is the B input on the N dimension (a multiple of 8, up to 256 rows), each query row is one TMEM column across many lanes, and the reduction happens across threads.](/assets/imgs/rl-ready-attention/softmax-mma-swap.svg)
+![The scores in TMEM for a decode Q tile of 8 query rows and a KV tile of 128 keys, without and with the swap. Without the swap, the query rows are on the M dimension and are padded to 128 rows, each query row is one TMEM lane, and its max and sum are reduced within one thread. With the swap, the query rows are on the N dimension with no padding, each query row is one column across every TMEM lane, and its max and sum are reduced across threads.](/assets/imgs/rl-ready-attention/softmax-mma-swap.svg)
 
 *Swapping the MMA inputs: the query rows move to the N dimension, and the scores are transposed in TMEM.*
 
-**The number of CTAs we split the KV sequence length across.** As described above, every chunk is independent, so the chunks of a request can be spread over as few or as many CTAs as fills the GPU best.
+**The number of CTAs we split the KV length across.** As described above, every chunk is independent, so the chunks of a request can be spread over as few or as many CTAs as fills the GPU best.
 
-**The number of Q tiles per CTA.** A CTA can process one Q tile or two against the same KV tiles. With two, each KV tile is loaded once and used for both.
+**Pairing Q tiles.** A CTA can process two Q tiles at once against the same KV tiles, instead of one. Each KV tile is then loaded once and used for both. Each Q tile keeps its own online softmax statistics, so its bits do not change.
 
 ## Phase-Consistent Linear Attention
 
