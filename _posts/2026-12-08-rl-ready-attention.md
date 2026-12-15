@@ -386,10 +386,10 @@ Against vLLM, the prefill cells are between 2.1x and 4.6x.
 
 **Key results**
 
-- **Against other phase-consistent open-source kernels the class is faster in most cells**, by 2.9x to 18x against the default KDA path of zero-mismatch-rl. At one request it is level with the fastest phase-consistent GDN decode kernel and behind zero-mismatch-rl's FP32-state KDA decode kernels (0.80x to 0.89x). The vLLM Triton GDN decode kernel, which is not phase-consistent, is about 2x faster at one request.
-- **Against FlashInfer's own regular kernels, which are not batch invariant, decode is where the guarantee costs the most.** At one request a batch-invariant step runs at 0.45x to 0.56x the speed of the regular kernel. From 64 requests, KDA at full head counts is 1.22x to 1.39x faster than the regular kernel. GDN stays behind (0.61x to 0.80x).
-- **Prefill runs the same arithmetic as the regular operator, and what it loses is host time.** KDA prefill is 0.86x to 0.99x of the regular operator in kernel time and 0.32x to 0.87x by span, because a batch-invariant call spends a fixed host time between its launches that dominates short calls.
-- **KDA multi-token verify is 1.8x to 1.9x faster than six single batch-invariant decode steps at one request.** The regular speculative path with a BF16 state is still faster in most cells.
+- **Against other phase-consistent open-source kernels the class is faster in most cells**, by 2.9x to 18x against the default KDA path of zero-mismatch-rl. At one request it is level with the fastest phase-consistent GDN decode kernel and behind zero-mismatch-rl's FP32-state KDA decode kernels (0.81x to 0.89x). The vLLM Triton GDN decode kernel, which is not phase-consistent, is about 2x faster at one request.
+- **Against FlashInfer's own regular kernels, which are not batch invariant, decode is where the guarantee costs the most.** At one request a batch-invariant step runs at 0.42x to 0.56x the speed of the regular kernel. From 64 requests, KDA at full head counts is 1.23x to 1.42x faster than the regular kernel. GDN stays behind (0.61x to 0.80x).
+- **Prefill runs the same arithmetic as the regular operator, and what it loses is host time.** KDA prefill is 0.85x to 0.99x of the regular operator in kernel time and 0.29x to 0.86x by span, because a batch-invariant call spends a fixed host time between its launches that dominates short calls.
+- **KDA multi-token verify is about 1.9x faster than six single batch-invariant decode steps at one request.** The regular speculative path with a BF16 state is still faster in most cells.
 
 Linear attention kernels are sized by the number of heads and the batch, not by a KV length, so we measure at the layer shapes of current models that use GDN or KDA. All of them use head dimension 128. The batch-invariant class is measured with an FP32 state, which the Qwen and Kimi configurations state and which we assume for GLM-5.3-Flash.
 
@@ -526,14 +526,14 @@ For every table, the comparator is the fastest regular backend that runs. Not ev
 
 ## Appendix: Linear Attention Methodology and Software
 
-All linear attention numbers in the Performance section and in this appendix were measured on 2026-12-07 and 2026-12-08 on one GPU of each system, with no other process on that GPU at the start or the end of a run.
+All linear attention numbers in the Performance section and in this appendix were measured on 2026-12-15 on one GPU of each system, with no other process on that GPU at the start or the end of a run.
 
 | System | Architecture | SMs | NVIDIA driver |
 | --- | --- | ---: | --- |
 | Vera Rubin NVL72 | SM107 | 212 | 620.70.10 |
-| Vera Rubin NVL4 | SM107 | 212 | 620.43 |
+| Vera Rubin NVL4 | SM107 | 212 | 620.70.10 |
 | GB300 | SM103 | 152 | 620.70.02 |
-| GB200 | SM100 | 152 | 580.159.04 |
+| GB200 | SM100 | 152 | 580.95.05 and 580.159.04 (two nodes) |
 
 <details markdown="1">
   <summary>Exact software versions and source revisions</summary>
@@ -541,11 +541,11 @@ All linear attention numbers in the Performance section and in this appendix wer
 | Software | Measured version |
 | --- | --- |
 | CUDA compiler | 13.4.59 |
-| PyTorch | 2.17.0.dev20261203+cu134 |
+| PyTorch | 2.15.0+cu134 |
 | CuTe DSL | 4.8.0 |
 | Triton (for the vLLM kernels) | 3.9.0 |
 | CuTe DSL and PyTorch for the zero-mismatch-rl FP32-state kernels | 4.8.1 (its pin), 2.14.0 |
-| FlashInfer source | main `371cd5c4838611ab0fac7bc5e5623819163318b0` with [#10357](https://github.com/flashinfer-ai/flashinfer/pull/10357) at `ad374faab85fa5bfce8169c21b1d2bf04f1de673` merged |
+| FlashInfer source | branch `release-v0.7.8` at `d8ae394bbd0c11f6cb3ed3440cfc9e0d4da0774c` (tag `v0.7.8rc4`) |
 | FlashInfer class fingerprints | `gdn-bf16-c64-8c2a86f63f97db0e`, `kda-bf16-c16-engine-f322c8575472a18a` (a hash of the class sources, the same on the four systems; output bits are guaranteed per GPU architecture) |
 | vLLM source | `590ba965f9552ed70e3e3c7af075d48c0ce89798` |
 | SkyRL source | `0c1a0f02cd5726ffe28f41cb8f1e75f14c573a95` |
@@ -580,11 +580,11 @@ These heat maps are from Vera Rubin NVL4. The regular decode comparator is the r
 
 *Decode: FI regular / FI batch invariant kernel time, per layer call. The batch-invariant time is the average over a whole chunk, including the step that completes the chunk and writes the state. The two bottom rows are one rank of a tensor-parallel KDA deployment.*
 
-At one request both kernels are bound by fixed latency, and the batch-invariant step has more dependent stages than a rank-1 update: 4.7 to 5.7 microseconds per layer call against 2.3 to 3.2 (0.43x to 0.65x). This is the most the guarantee costs against the regular kernels. At 8 to 16 requests the ratio is 0.58x to 0.83x.
+At one request both kernels are bound by fixed latency, and the batch-invariant step has more dependent stages than a rank-1 update: 4.5 to 5.6 microseconds per layer call against 2.3 to 3.0 (0.44x to 0.63x). This is the most the guarantee costs against the regular kernels. At 8 to 16 requests the ratio is 0.55x to 0.88x.
 
-As the batch grows the cost shifts to memory traffic, which favors the class. The regular kernel reads and writes every request's whole state on every token, and the class writes the state once per chunk. For KDA (16-token chunks) at the full head counts of Kimi K3.1 and GLM-5.3-Flash, the class is 1.15x to 1.48x faster from 64 requests.
+As the batch grows the cost shifts to memory traffic, which favors the class. The regular kernel reads and writes every request's whole state on every token, and the class writes the state once per chunk. For KDA (16-token chunks) at the full head counts of Kimi K3.1 and GLM-5.3-Flash, the class is 1.15x to 1.38x faster from 64 requests.
 
-Two cases stay behind. GDN's chunk is 64 tokens, so each step reads more cached rows, and its ratio stays at 0.66x to 0.86x from 64 requests. One rank of a tensor-parallel KDA deployment has fewer heads per call: with 16 heads the class passes the regular kernel only at 256 requests (1.14x), and with 12 heads it stays behind across the sweep (0.58x to 0.87x).
+Two cases stay behind. GDN's chunk is 64 tokens, so each step reads more cached rows, and its ratio stays at 0.69x to 0.86x from 64 requests. One rank of a tensor-parallel KDA deployment has fewer heads per call: with 16 heads the class passes the regular kernel only at 256 requests (1.14x), and with 12 heads it stays behind across the sweep (0.58x to 0.89x).
 
 **Prefill: close on a busy GPU, behind on a single long sequence and on short KDA calls.**
 
@@ -594,9 +594,9 @@ Two cases stay behind. GDN's chunk is 64 tokens, so each step reads more cached 
 
 The class is the regular chunkwise kernel with its choices pinned, so the arithmetic costs the same. The differences come from route selection in the regular operator and from host work per call in the batch-invariant mode.
 
-- *GDN (span).* The ratio is 0.65x to 1.22x. The regular operator can split a single long sequence across idle SMs, and the class cannot. The class is therefore behind for one 16,384-token sequence (0.65x to 0.79x). For one 1024-token sequence, where there is little to split, it is ahead (1.17x to 1.22x). With four sequences the ratio is 0.67x to 0.95x and rises with length, as the mode's per-call host work is spread over more tokens.
-- *KDA (kernel time).* From 8 sequences at full head counts the class is within 8% of the regular operator (0.92x to 0.98x). For a single 1024-token sequence it is at 0.70x to 0.86x (0.59x at 12 heads), again because the regular operator can use idle SMs.
-- *KDA (span).* A batch-invariant KDA prefill call currently spends about 200 to 230 microseconds of host time between its launches. This is bookkeeping and not arithmetic. It dominates short calls (0.32x to 0.33x for one 1024-token sequence) and fades on large ones (0.83x to 0.87x at 64 sequences and full head counts, 0.58x at 12 heads).
+- *GDN (span).* The ratio is 0.65x to 1.33x. The regular operator can split a single long sequence across idle SMs, and the class cannot. The class is therefore behind for one 16,384-token sequence (0.65x to 0.79x). For one 1024-token sequence, where there is little to split, it is ahead (1.29x to 1.33x). With four sequences the ratio is 0.71x to 0.95x and rises with length, as the mode's per-call host work is spread over more tokens.
+- *KDA (kernel time).* From 8 sequences at full head counts the class is within 6% of the regular operator (0.94x to 0.98x). For a single 1024-token sequence it is at 0.74x to 0.91x (0.63x at 12 heads), again because the regular operator can use idle SMs.
+- *KDA (span).* A batch-invariant KDA prefill call currently spends about 180 to 210 microseconds of host time between its launches. This is bookkeeping and not arithmetic. It dominates short calls (0.34x to 0.35x for one 1024-token sequence) and fades on large ones (0.84x to 0.88x at 64 sequences and full head counts, 0.59x at 12 heads).
 
 **Multi-token verify (KDA): cheaper than single batch-invariant steps, and ahead of the regular path only against an FP32 state.**
 
@@ -604,7 +604,7 @@ The class is the regular chunkwise kernel with its choices pinned, so the arithm
 
 *KDA verify of 1 + 5 tokens per request: comparator kernel time / verify round kernel time. Left to right: against six batch-invariant decode steps, against the regular speculative decode on an FP32 state, and on a BF16 state.*
 
-A verify round returns the same bits as six single batch-invariant decode steps. It is 1.8x to 1.9x faster than those six steps at one request, and 0.96x to 1.31x at larger batches. Against FlashInfer's regular speculative decode, which is not batch invariant, the result depends on the state the regular path keeps. With an FP32 state the verify round is 1.73x to 2.35x faster from 8 requests at 64 and 96 heads and from 64 requests at 16 heads, and 0.86x to 1.13x below that. With a BF16 state the regular path is faster in most cells (0.56x to 1.19x).
+A verify round returns the same bits as six single batch-invariant decode steps. It is about 1.9x faster than those six steps at one request, and 0.98x to 1.36x at larger batches. Against FlashInfer's regular speculative decode, which is not batch invariant, the result depends on the state the regular path keeps. With an FP32 state the verify round is 1.64x to 2.21x faster from 8 requests at 64 and 96 heads and from 64 requests at 16 heads, and 0.81x to 1.20x below that. With a BF16 state the regular path is faster in most cells (0.55x to 1.19x).
 
 The Blackwell systems in the next block follow the same pattern for decode, KDA prefill and verify, with lower ratios in some cells. GDN prefill of a single sequence differs by layer shape there.
 
@@ -673,16 +673,16 @@ Ratios are the other implementation's kernel time over FlashInfer's batch-invari
 **KDA.** zero-mismatch-rl publishes two phase-consistent KDA implementations for Kimi K3.1, and we timed both.
 
 - *The chunk engine*, which its batch-invariant route in vLLM calls. It takes 2.8x to 7.8x our kernel time per decode step and 6x to 18x in prefill at 96 and 64 heads, across its two chunk settings (2.9x to 7.8x and 8.1x to 18x for its default, 16-token chunks). We did not investigate where the difference comes from.
-- *The FP32-state kernels*, a newer package that runs the same per-token FP32 program in prefill and decode. It is not the default and is not yet called by the model, and it is the faster of the two. Its decode step is faster than ours at one request (0.80x to 0.89x) and takes 1.2x to 1.9x our kernel time from 8 requests. At the head count of a single tensor-parallel rank (12 or 16 heads) it stays ahead up to 8 requests (0.64x to 0.92x) and is level at 16. Its prefill takes 3.3x to 6.4x our kernel time; at 96 heads its call for 64 sequences of 1024 tokens failed with an argument range error, so that cell is missing. It is a different floating-point function from its chunk engine and from ours.
+- *The FP32-state kernels*, a newer package that runs the same per-token FP32 program in prefill and decode. It is not the default and is not yet called by the model, and it is the faster of the two. Its decode step is faster than ours at one request (0.81x to 0.89x) and takes 1.2x to 1.9x our kernel time from 8 requests. At the head count of a single tensor-parallel rank (12 or 16 heads) it stays ahead up to 8 requests (0.66x to 0.90x) and is level at 16. Its prefill takes 3.2x to 6.4x our kernel time; at 96 heads its call for 64 sequences of 1024 tokens failed with an argument range error, so that cell is missing. It is a different floating-point function from its chunk engine and from ours.
 
 Both are published for Kimi K3.1. We also ran them at 64 heads, GLM-5.3-Flash's head count; that is the same code at another shape and not a GLM implementation.
 
 **GDN.** zero-mismatch-rl has two phase-consistent GDN paths.
 
-- *Chunk replay*, the path it selects on these GPUs, re-runs the open chunk through the prefill kernel on every decode step. It takes 3.8x to 5.8x our kernel time per step. In prefill it calls FlashInfer's own chunkwise kernel for the full chunks, so the two are within 7% on sequences of 4096 tokens and more (0.95x to 1.07x), and it takes 1.4x to 2.0x our kernel time on 1024-token sequences.
-- *Serial*, which runs the recurrence one token at a time. At one request it is level with our decode step (0.94x to 1.00x), and on Vera Rubin it is faster than ours (0.86x to 0.89x). From 8 requests it takes 1.8x to 3.0x our kernel time. In prefill, where a serial recurrence does not use the tensor cores, it takes 7.7x to 26x.
+- *Chunk replay*, the path it selects on these GPUs, re-runs the open chunk through the prefill kernel on every decode step. It takes 3.8x to 5.8x our kernel time per step. In prefill it calls FlashInfer's own chunkwise kernel for the full chunks, so the two are within 10% on sequences of 4096 tokens and more (0.94x to 1.10x), and it takes 1.4x to 2.1x our kernel time on 1024-token sequences.
+- *Serial*, which runs the recurrence one token at a time. At one request it is level with our decode step (0.94x to 0.99x), and on Vera Rubin it is faster than ours (0.86x to 0.87x). From 8 requests it takes 1.8x to 3.0x our kernel time. In prefill, where a serial recurrence does not use the tensor cores, it takes 7.6x to 26x.
 
-**vLLM Triton (not phase-consistent).** The Triton GDN and KDA kernels of upstream vLLM are shown for reference and are not a like-for-like comparison: vLLM does not claim exactness for them, the decode kernel is a single rank-1 update, and its output differed from prefill in every row we compared. For GDN: at one request the decode kernel is about twice as fast as our step (0.51x to 0.59x). It is close to level at 8 requests (0.96x to 1.21x) and takes 1.2x to 1.7x our kernel time from 16. Its prefill path, which SkyRL's recipe selects, takes 2.0x to 6.0x our kernel time. For KDA, the Triton decode call takes 1.1x to 2.1x our kernel time and the Triton prefill 2.8x to 6.0x. The Triton KDA kernels are what vLLM runs when they are selected; from reading the source (not run), its defaults for Kimi K3 on these GPUs are FlashKDA for prefill and a compiled decode kernel, which we did not time.
+**vLLM Triton (not phase-consistent).** The Triton GDN and KDA kernels of upstream vLLM are shown for reference and are not a like-for-like comparison: vLLM does not claim exactness for them, the decode kernel is a single rank-1 update, and its output differed from prefill in every row we compared. For GDN: at one request the decode kernel is about twice as fast as our step (0.52x to 0.59x). It is close to level at 8 requests (0.96x to 1.22x) and takes 1.2x to 1.7x our kernel time from 16. Its prefill path, which SkyRL's recipe selects, takes 2.0x to 6.0x our kernel time. For KDA, the Triton decode call takes 1.2x to 2.1x our kernel time and the Triton prefill 2.8x to 5.9x. The Triton KDA kernels are what vLLM runs when they are selected; from reading the source (not run), its defaults for Kimi K3 on these GPUs are FlashKDA for prefill and a compiled decode kernel, which we did not time.
 
 There is no separate SGLang bar. From reading its source (not run), upstream SGLang has no exact mode for these layers: it calls FlashInfer's regular GDN and KDA kernels, which the comparison against FlashInfer's regular kernels in the Performance section covers, or its own copy of the same Triton kernel family that vLLM uses.
 
@@ -690,8 +690,8 @@ There is no separate SGLang bar. From reading its source (not run), upstream SGL
 
 **What these timings do and do not cover.**
 
-- **Kernel time against span.** The ratios against other projects in the chart are kernel time. By span, which includes the host time FlashInfer's batch-invariant prefill spends between its kernels, FlashInfer's GDN prefill is 1.3x to 8.8x faster than the chunk-replay path and 1.7x to 5.3x faster than the Triton path, and its KDA prefill 2.5x to 17x faster than the zero-mismatch-rl chunk engine at 96 and 64 heads. Against the FP32-state kernels, which run a prepared plan with little host work, the KDA prefill span ratio is 0.7x to 5.4x: they are ahead on a single 1024-token sequence at 64 heads and behind on larger calls.
-- **IsoExec.** It also has phase-consistent GDN and KDA kernels, builds for SM90 and SM100 only, and does not load on GB300 or Vera Rubin. On a GB200 system its GDN decode step was level with ours at one request (0.98x to 1.01x) and took 1.1x to 1.5x our kernel time from 8 requests, its GDN prefill took 1.6x to 4.2x, and its KDA layer 2.0x to 2.3x per decode step and 2.4x to 5.5x in prefill at 64 heads (1.1x to 5.2x at 16 heads). Its prefill has little host time between launches, so by span it is ahead of ours on short calls and behind on large ones (0.2x to 3.4x for GDN, 0.3x to 4.7x for KDA; indicative only, because span includes host time and IsoExec ran in the Python and PyTorch versions it pins).
+- **Kernel time against span.** The ratios against other projects in the chart are kernel time. By span, which includes the host time FlashInfer's batch-invariant prefill spends between its kernels, FlashInfer's GDN prefill is 1.3x to 9.3x faster than the chunk-replay path and 1.5x to 5.2x faster than the Triton path, and its KDA prefill 2.3x to 17x faster than the zero-mismatch-rl chunk engine at 96 and 64 heads. Against the FP32-state kernels, which run a prepared plan with little host work, the KDA prefill span ratio is 0.7x to 5.3x: they are ahead on a single 1024-token sequence at 64 heads and behind on larger calls.
+- **IsoExec.** It also has phase-consistent GDN and KDA kernels, builds for SM90 and SM100 only, and does not load on GB300 or Vera Rubin. On a GB200 system its GDN decode step was level with ours at one request (0.99x) and took 1.1x to 1.5x our kernel time from 8 requests, its GDN prefill took 1.5x to 4.2x, and its KDA layer 2.1x to 2.3x per decode step and 2.5x to 5.4x in prefill at 64 heads (1.1x to 5.2x at 16 heads). Its prefill has little host time between launches, so by span it is ahead of ours on short calls and behind on large ones (0.3x to 3.5x for GDN, 0.4x to 4.7x for KDA; indicative only, because span includes host time and IsoExec ran in the Python and PyTorch versions it pins).
 - **Scope.** These are layer calls on random inputs on one node, not end-to-end serving numbers, and whole-model equality of the other projects was not tested. The gray bars come from the benchmarks in the FlashInfer tree, and the green and blue bars from a separate comparison harness. Each bar is a ratio against the batch-invariant class timed in the same harness. The two harnesses time individual batch-invariant decode cells up to about 20% apart, so a blue bar should not be divided by a green or gray one.
 
 <details markdown="1">
@@ -701,7 +701,7 @@ There is no separate SGLang bar. From reading its source (not run), upstream SGL
 
 - **vLLM** (and SkyRL, which passes `gdn_prefill_backend="triton"` to stock vLLM): the Triton kernels are loaded unmodified from the source tree, with Triton's shipped autotuning. Decode is the fused recurrent decode kernel; prefill is the preparation kernel plus the chunkwise kernels plus the state gather and scatter of the layer. Both were run with an FP32 state, which is what these models configure. SkyRL's recipe selects the Triton backend for prefill.
 - **zero-mismatch-rl, KDA**: its decode and mixed prefill entry points under both of its contracts (16-token chunks, the default, and 64-token chunks), built with its own compiler flags for SM100 and SM103.
-- **zero-mismatch-rl, FP32-state KDA kernels** (GB300 only, measured on 2026-12-08 in a separate job with its own FlashInfer runs): the package's prepared decode plan for one token per request and its prepared prefill plan on a slot-indexed FP32 pool, with the prefill workspace limit raised from its default. The package pins CuTe DSL 4.8.1, so it ran in its own Python 3.12 environment with PyTorch 2.14.0; kernel times are comparable with the other sides, host-side times are not.
+- **zero-mismatch-rl, FP32-state KDA kernels** (GB300 only, measured in a separate job with its own FlashInfer runs): the package's prepared decode plan for one token per request and its prepared prefill plan on a slot-indexed FP32 pool, with the prefill workspace limit raised from its default. The package pins CuTe DSL 4.8.1, so it ran in its own Python 3.12 environment with PyTorch 2.14.0; kernel times are comparable with the other sides, host-side times are not.
 - **vLLM Triton KDA kernels** (GB300 only, same job): the packed decode kernel and the chunk prefill with its state gather and scatter and the output copy, called as the Kimi K3 layer calls them when the Triton backends are selected, with an FP32 state.
 - **zero-mismatch-rl, GDN**: the chunk-replay path it selects on SM10x GPUs when batch invariance is enabled, and its serial recurrence kernel. The branch contains changed files and no runnable server, so the kernels were driven standalone with the arguments of its layer. The chunk-replay path calls FlashInfer's chunked GDN prefill; here that resolved to the FlashInfer commit above, and its pool was sized to the batch where its default of 128 slots was too small.
 - **IsoExec**: built unmodified with its own loader, in the Python and PyTorch versions it pins (Python 3.12, PyTorch 2.14 for CUDA 13.0; its host-side times are therefore not comparable with the others; its kernel times are, with the caveat that it is built with an older CUDA toolchain). It builds for SM90 and SM100 and has no SM103 or SM107 target: its kernels do not load on GB300 or Vera Rubin, and the numbers quoted for it in the main text are from GB200. Its KDA is the GLM-5.3-Flash layer and was run at 64 and 16 heads.
