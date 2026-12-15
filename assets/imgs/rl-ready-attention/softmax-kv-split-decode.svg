@@ -4,7 +4,7 @@
 <text x='40.0' y='38.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='22' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Decode: the KV split adds parallelism</text>
 <text x='40.0' y='68.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#617069' text-anchor='start' dy='0.35em'>One query token per request.</text>
 <text x='40.0' y='104.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Without the KV split</text>
-<text x='940.0' y='104.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Parallel units of work: 1</text>
+<text x='940.0' y='104.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Independent workloads: 1</text>
 <text x='40.0' y='128.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#617069' text-anchor='start' dy='0.35em'>One CTA walks the whole KV length, with one running max and sum.</text>
 <rect x='246.0' y='248.0' width='160.0' height='72.0' rx='4' fill='#f0f2ee' stroke='#a3aba0' stroke-width='1.4'/>
 <rect x='710.0' y='160.0' width='72.0' height='160.0' rx='4' fill='#f0f2ee' stroke='#a3aba0' stroke-width='1.4'/>
@@ -30,7 +30,7 @@
 <text x='804.0' y='240.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#617069' text-anchor='start' dy='0.35em'>KV length</text>
 <line x1='40.0' y1='391.0' x2='940.0' y2='391.0' stroke='#c9d0c5' stroke-width='1.2' stroke-linecap='round' stroke-dasharray='5 4'/>
 <text x='40.0' y='421.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>With the KV split</text>
-<text x='940.0' y='421.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Parallel units of work: 4</text>
+<text x='940.0' y='421.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Independent workloads: 4</text>
 <text x='40.0' y='445.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#617069' text-anchor='start' dy='0.35em'>The KV length is split into parts. Each CTA takes one part, with its own running max and sum. The partial outputs</text>
 <text x='40.0' y='463.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#617069' text-anchor='start' dy='0.35em'>are then merged: one more reduction, across CTAs, which adds cost. A regular kernel picks the number of parts for each call.</text>
 <rect x='246.0' y='583.0' width='40.0' height='72.0' rx='3' fill='#e5edfc' stroke='#2563eb' stroke-width='1.5'/>

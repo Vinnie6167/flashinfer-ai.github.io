@@ -4,7 +4,7 @@
 <text x='40.0' y='38.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='22' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Prefill: each CTA walks the whole KV length</text>
 <text x='40.0' y='68.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' fill='#617069' text-anchor='start' dy='0.35em'>Many query tokens per request.</text>
 <text x='40.0' y='104.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>One Q tile per CTA</text>
-<text x='940.0' y='104.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Parallel units of work: 4</text>
+<text x='940.0' y='104.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='14' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Independent workloads: 4</text>
 <text x='40.0' y='128.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#617069' text-anchor='start' dy='0.35em'>Each CTA takes one Q tile and walks the whole KV length, with one running max and sum.</text>
 <rect x='246.0' y='248.0' width='160.0' height='72.0' rx='4' fill='#f0f2ee' stroke='#a3aba0' stroke-width='1.4'/>
 <rect x='710.0' y='160.0' width='72.0' height='160.0' rx='4' fill='#f0f2ee' stroke='#a3aba0' stroke-width='1.4'/>
