@@ -2,7 +2,7 @@
 layout: post
 title: "FlashInfer for RL: Batch-Invariant and Phase-Consistent Attention (part 2)"
 date: 2026-12-08 00:00:00 +0000
-author: "Vincent Tombari, Ka-Hyun Nam"
+author: "Ka-Hyun Nam, Vincent Tombari"
 body_class: technical-blog
 toc: true
 comments: true
