@@ -47,7 +47,7 @@ For each query, flash attention walks the KV sequence one tile at a time, and ke
 
 The two choices clash. A regular kernel picks the number of splits from the batch size and the KV length, so the statistics reset at different keys in different calls. For the same query token, the sum over the keys is then taken in a different order in decode than in prefill, and in a batch of 8 than in a batch of 64. A different order rounds differently, so the output bits can differ.
 
-A fixed split size, such as FlashInfer's `fixed_split_size`, is batch invariant, but prefill and decode still do not agree. The more common fix is to disable the KV split. The statistics then carry through the whole KV length. That is batch invariant, but one CTA has to walk the whole length of a request, and decode loses its parallelism.
+The common fix is to disable the KV split, but then decode loses its parallelism. Another option is to fix the split size, as FlashInfer's `fixed_split_size` does. That keeps the parallelism and is batch invariant, but it is not sufficient for bitwise identity across phases.
 
 ### Reaching Phase Consistency: The Same Chunks in Every Phase
 
