@@ -39,7 +39,7 @@ For each query, flash attention walks the KV sequence one tile at a time, and ke
 
 *Prefill: each CTA takes one Q tile and walks the whole KV length.*
 
-**Decode** typically has very few query tokens for each request, often 1. One CTA per query token would leave most of the GPU idle at small batch sizes. So a regular decode kernel splits the KV length into parts, runs each part on its own CTA with its own statistics, and merges the parts at the end. This is the **KV split**.
+**Decode** typically has very few query tokens for each request, often only one. Giving each query token its own CTA would leave most of the GPU idle at small batch sizes. So a regular decode kernel splits the KV length into parts, runs each part on its own CTA with its own statistics, and merges the parts at the end. This is the **KV split**.
 
 ![Decode drawn as the two attention matmuls, without and with the KV split. Without the split, one CTA walks the whole KV length. With the split, the KV length is cut into four parts, one per CTA, and the four partial outputs are merged across CTAs.](/assets/imgs/rl-ready-attention/softmax-kv-split-decode.svg)
 
