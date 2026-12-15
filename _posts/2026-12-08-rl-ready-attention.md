@@ -1,6 +1,6 @@
 ---
 layout: post
-title: "FlashInfer for RL: Batch-Invariant and Phase-Consistent Attention (part 2)"
+title: "FlashInfer for RL: Batch‑Invariant and Phase‑Consistent Attention (part 2)"
 date: 2026-12-08 00:00:00 +0000
 author: "Ka-Hyun Nam, Vincent Tombari"
 body_class: technical-blog
@@ -27,11 +27,11 @@ Attention is different, because the output of a token depends on the earlier tok
 
 How a layer meets this requirement depends on what it carries between calls. Softmax attention carries a KV cache, which holds the keys and values of earlier tokens. These are inputs to the kernel and do not depend on which call wrote them, so the work is in the kernel itself: how it reduces over the sequence must not depend on the shape of the call. Linear attention carries a state that is itself the result of earlier arithmetic, so its calls also have to agree on how that state is computed. The two subsections below take them in turn.
 
-### Softmax Attention
+## Phase-Consistent Softmax Attention
 
 Since floating point addition lacks associativity, differences in reduction order may change the kernel output. In GEMMs, we reduce over the feature dimension (K dimension). In softmax attention, we additionally reduce over the sequence dimension. Thus, for two kernel executions to give bitwise identical outputs on the same queries, keys, and values, we need identical reduction ordering over the feature and sequence dimensions.
 
-#### Why Phase Consistency Is Hard for Softmax Attention: The KV Split
+### Why Phase Consistency Is Hard for Softmax Attention: The KV Split
 
 For each query, flash attention walks the KV sequence one tile at a time, and keeps running statistics for the online softmax as it goes. For better performance, some kernels split the KV sequence across CTAs, and others walk it on one CTA. Prefill and decode kernels usually make different choices.
 
@@ -43,7 +43,7 @@ The two choices clash. A regular kernel picks the number of splits from the batc
 
 A fixed split size, such as FlashInfer's `fixed_split_size`, is batch invariant, but prefill and decode still do not agree. The more common fix is to disable the KV split. The statistics then carry through the whole KV length. That is batch invariant, but one CTA has to walk the whole length of a request, and decode loses its parallelism.
 
-#### Reaching Phase Consistency: The Same Chunks in Every Phase
+### Reaching Phase Consistency: The Same Chunks in Every Phase
 
 In contrast to disabling the KV split, our kernels reset the online softmax statistics after a fixed number of keys (512), in both prefill and decode. We call each piece a chunk, and its length the chunk size. Every chunk is independent, so the number of CTAs that a request's chunks run on can vary from call to call. The result is the same, as long as we merge the chunks in a consistent order. Decode keeps its parallelism, and prefill pays one merge for every chunk.
 
@@ -59,7 +59,7 @@ When the chunks run on several CTAs, each CTA writes its partial output to globa
 
 *Merge order: a running state takes the partial outputs in one at a time, in chunk order, on one CTA or on many.*
 
-#### Fixed Kernel Knobs
+### Fixed Kernel Knobs
 
 The following, as pictured in the kernel knobs figure, impact the reductions:
 
@@ -79,7 +79,7 @@ In addition to fixing the chunk size, we need to make sure that a token's chunk 
 
 *Chunk assignment: cut from the start of the sequence, a key never changes chunk as the sequence grows.*
 
-#### Free Kernel Knobs
+### Free Kernel Knobs
 
 Anything not impacting the reduction axis can be adjusted. This leaves four knobs open for tuning to the problem shape (batch size, number of query tokens, and KV length):
 
@@ -97,7 +97,7 @@ To enable smaller Q tile sizes and less padding, we can swap the A and B inputs 
 
 **The number of Q tiles per CTA.** A CTA can process one Q tile or two against the same KV tiles. With two, each KV tile is loaded once and used for both.
 
-### Linear Attention
+## Phase-Consistent Linear Attention
 
 Linear attention differs from softmax attention in how it weights earlier tokens. Softmax attention computes a token's output as a weighted sum of the values of all tokens up to it, with weights given by a softmax over the dot products between the token's query and the keys (Equation 1). Linear attention drops the softmax and uses the dot products directly as the weights (Equation 2).
 
@@ -132,7 +132,7 @@ In this recurrence, GDN and KDA differ only in the decay. GDN forgets the whole 
 
 For a deeper introduction to the delta rule and its chunkwise parallel form, see [DeltaNet Explained](https://sustcsonglin.github.io/blog/2024/deltanet-1/) by Songlin Yang, an author of Gated DeltaNet.
 
-#### Why Phase Consistency Is Hard for Linear Attention: Two Algorithms for the Same Math
+### Why Phase Consistency Is Hard for Linear Attention: Two Algorithms for the Same Math
 
 [Phase consistency](#phase-consistency) is hard for linear attention because **the state, unlike a KV cache of stored inputs, is itself computed by the kernel**, so its bits depend on which calls produced it. Those calls do not share one algorithm. Prefill and decode are usually served by two, which are mathematically equivalent but perform different floating-point operations, at different precisions and in a different order, so they do not produce the same bits.
 
@@ -168,7 +168,7 @@ No amount of tuning within either algorithm closes this gap: bitwise agreement a
 
 <a id="linear-one-algorithm"></a>
 
-#### Reaching Phase Consistency: One Algorithm for Every Phase
+### Reaching Phase Consistency: One Algorithm for Every Phase
 
 Following part 1, the batch-invariant mode fixes one numerical class per operator and treats everything else as placement. For linear attention the question is which algorithm to fix: the recurrent update that decode uses, or the chunkwise form that prefill uses. We built and measured six candidates. Together they show **the trade-off between the two phases from the implementation side: an algorithm shaped for decode makes prefill pay in scalar work per token, and an algorithm shaped for prefill makes decode pay in the bytes each step has to read.** None of the six avoids that trade-off. The [appendix](#appendix-linear-approaches) describes each one.
 
@@ -194,7 +194,7 @@ Calls between a single decode step and a full prefill are placements of the same
 
 Most of the cost of this choice falls on decode, where each step reads the open chunk's cached rows in addition to the state. It is largest at one request and shrinks with the batch. Prefill is not entirely free either: pinning the class removes the regular operator's route selection, so a single long sequence is no longer spread over idle parts of the GPU, and the mode adds host work per call. The performance section measures each of these.
 
-#### Speculative Decoding: Verify Without Recomputation
+### Speculative Decoding: Verify Without Recomputation
 
 Models with multi-token prediction (MTP) heads or a drafter verify several tokens per step and keep a prefix of them. For a stateful layer this needs a rollback that lands in the class: after a step keeps `n` of its tokens, the layer must be in exactly the state that `n` single decode steps would have left. For KDA, a verify round appends the new token and the drafted tokens to the open chunk in one launch, and each row it returns is bit for bit the row a single decode step would have returned. When the server reports how many tokens were accepted, the class keeps those rows and discards the rest without recomputing anything.
 
@@ -202,7 +202,7 @@ Models with multi-token prediction (MTP) heads or a drafter verify several token
 
 *A KDA verify round: append the new token and five drafts, then keep the accepted prefix.*
 
-#### The Training Side: Scoring Whole Sequences
+### The Training Side: Scoring Whole Sequences
 
 Rollout is one half of the RL loop. The trainer then scores each finished sequence in a single teacher-forced pass, and its log-probabilities have to match the ones rollout produced. For this, the same entry points have a stateless form: whole sequences from the zero state, outputs only, no pool. A sequence's outputs are bit for bit the ones the calls with a pool return for it during rollout, whatever else is in the call. The guarantee covers forward values only: the classes define no backward pass.
 
@@ -412,7 +412,7 @@ The appendix has the comparison with FlashInfer's regular kernels [cell by cell]
 
 <a id="appendix-softmax-other"></a>
 
-## Appendix: Softmax Attention with Low-Bit KV Caches and Page Size 1
+## Appendix: Softmax Attention Methodology and Full Results
 
 **Methodology and software.** Each system is measured on one GPU: Vera Rubin NVL4 (SM107, 212 SMs) and GB300 (SM103, 152 SMs). The software is FlashInfer v0.7.8 in the vLLM 0.35.0 container, with PyTorch 2.14.0, CuTe DSL 4.8.1, cuDNN 9.26.0.51, and CUPTI Python 13.5.0. Planning and compilation happen before timing. Each sample is one CUDA graph replay of the call, with the L2 cache flushed before it and outside the measured time. The time of a call is the span from the start of its first kernel to the end of its last kernel, read with CUPTI, as in part 1. The order of the kernels under test is shuffled across three rounds of up to 50 samples each, and a cell is the median of the three round medians. Clocks are not locked. Every output is checked against an FP32 reference at every shape, and a kernel that fails the check is left out of that cell.
 
