@@ -115,11 +115,11 @@ $$
 \end{aligned}
 $$
 
-Here `q_t`, `k_t` and `v_t` are the query, key and value of token `t`, and `o_t` is its output. `K_t` and `V_t` are the matrices whose rows are the keys and the values of the tokens up to `t`.
+Here $$q_t$$, $$k_t$$ and $$v_t$$ are the query, key and value of token $$t$$, and $$o_t$$ is its output. $$K_t$$ and $$V_t$$ are the matrices whose rows are the keys and the values of the tokens up to $$t$$.
 
 In Equation 1, the softmax sits between the keys and the values. The exponential of a dot product does not split into a finite number of products of a key-only factor and a query-only factor, so keys and values cannot be summarized before the query is known. The layer keeps every key and value in a KV cache, and each new token reads all of them. The work per token grows with the context, and the total work for a sequence grows with the square of its length.
 
-Equation 2 has no nonlinearity between the keys and the values, and because matrix multiplication is associative, the two can be multiplied together before the query is applied. Their product, the state `S_t`, does not depend on the query. It is a matrix of fixed size that replaces the KV cache as what the layer carries, and each token adds one term to it (Equation 3).
+Equation 2 has no nonlinearity between the keys and the values, and because matrix multiplication is associative, the two can be multiplied together before the query is applied. Their product, the state $$S_t$$, does not depend on the query. It is a matrix of fixed size that replaces the KV cache as what the layer carries, and each token adds one term to it (Equation 3).
 
 ![Softmax attention appends entries to a KV cache that grows by one entry per token. Linear attention writes every token into one fixed-size state matrix per sequence and head.](/assets/imgs/rl-ready-attention/linear-state-vs-kv-cache.svg)
 
@@ -134,7 +134,7 @@ $$
 \end{aligned}
 $$
 
-In this recurrence, GDN and KDA differ only in the decay. GDN forgets the whole state at one rate per token and head, and KDA forgets each of the 128 key channels at its own rate. The delta-rule write, with its write strength `b_t`, and the read are the same in both. In both, each (sequence, head) pair owns one 128 x 128 matrix that every token reads and rewrites. In the text and figures that follow, `S'` is the decayed state of Equation 4.
+In this recurrence, GDN and KDA differ only in the decay. GDN forgets the whole state at one rate per token and head, and KDA forgets each of the 128 key channels at its own rate. The delta-rule write, with its write strength $$b_t$$, and the read are the same in both. In both, each (sequence, head) pair owns one 128 x 128 matrix that every token reads and rewrites. In the text and figures that follow, $$S'$$ is the decayed state of Equation 4.
 
 For a deeper introduction to the delta rule and its chunkwise parallel form, see [DeltaNet Explained](https://sustcsonglin.github.io/blog/2024/deltanet-1/) by Songlin Yang, an author of Gated DeltaNet.
 
@@ -142,9 +142,9 @@ For a deeper introduction to the delta rule and its chunkwise parallel form, see
 
 [Phase consistency](#phase-consistency) is hard for linear attention because **the state, unlike a KV cache of stored inputs, is itself computed by the kernel**, so its bits depend on which calls produced it. Those calls do not share one algorithm. Prefill and decode are usually served by two, which are mathematically equivalent but perform different floating-point operations, at different precisions and in a different order, so they do not produce the same bits.
 
-**Decode** uses a **recurrent state update**, which applies the recurrence above literally. One token arrives per sequence, and the kernel decays the state, forms the prediction `S' k_t` with ordinary FP32 arithmetic, applies the rank-1 update, reads the output, and stores the state. The work is small and dominated by moving the state through the SM.
+**Decode** uses a **recurrent state update**, which applies the recurrence above literally. One token arrives per sequence, and the kernel decays the state, forms the prediction $$S' k_t$$ with ordinary FP32 arithmetic, applies the rank-1 update, reads the output, and stores the state. The work is small and dominated by moving the state through the SM.
 
-**Prefill** uses a **chunkwise parallel form**. Applying the recurrence to a prompt would take thousands of dependent rank-1 updates per sequence and leave the tensor cores idle, so this form processes a chunk of C tokens at once. Each token's update depends on the earlier tokens of its chunk and on none of the later ones, which makes the chunk a triangular system of C equations. The kernel computes the chunk's key-key and query-key products (`K K^T`, `Q K^T`) and its projections of the incoming state with tensor-core GEMMs, solves the C x C system, and applies all C updates to the state as one rank-C GEMM. This form is what makes linear attention fast on long prompts.
+**Prefill** uses a **chunkwise parallel form**. Applying the recurrence to a prompt would take thousands of dependent rank-1 updates per sequence and leave the tensor cores idle, so this form processes a chunk of C tokens at once. Each token's update depends on the earlier tokens of its chunk and on none of the later ones, which makes the chunk a triangular system of C equations. The kernel computes the chunk's key-key and query-key products ($$K K^\top$$, $$Q K^\top$$) and its projections of the incoming state with tensor-core GEMMs, solves the C x C system, and applies all C updates to the state as one rank-C GEMM. This form is what makes linear attention fast on long prompts.
 
 ![The recurrent state update applies one rank-1 update per token and rewrites the state after every token. The chunkwise parallel form solves one triangular system per chunk of C tokens and applies a single rank-C update.](/assets/imgs/rl-ready-attention/linear-two-algorithms.svg)
 
@@ -184,11 +184,11 @@ Following part 1, the batch-invariant mode fixes one numerical class per operato
 
 We chose the chunkwise prefill arithmetic, with every choice pinned, because a trainer's forward pass and a long prompt are both prefill-shaped, and a per-token recurrence cannot be moved onto the tensor cores without changing its bits. Chunks are 64 tokens for GDN and 16 for KDA, and chunk boundaries sit at fixed token positions counted from the start of the sequence. The state is kept in FP32, in a tensor the caller owns with one slot per sequence (the **pool**), and is rounded to BF16 only when it is an input to a tensor-core product.
 
-**A decode step is computed as one row of the prefill.** Each token in a chunk is one row of the chunk's computation, so the class's arithmetic for token `p` is row `p` of the chunk that contains it, and a decode step has to produce exactly that row without recomputing the chunk. The pool slot holds the FP32 state at the sequence's last chunk boundary. The tokens that have arrived since then form the **open chunk**, a chunk that is not yet full. Next to the pool, the class caches what the earlier rows of the open chunk have already computed and later rows read. These are intermediate results and not the raw inputs: each token's normalized key and gates, its row of the chunk's triangular solve, and its update row, together with a BF16 copy of the boundary state. One kernel launch per decode step computes the new row from the boundary state and that cache. The row that completes a chunk also commits the whole chunk to the state and writes the next boundary state, in the same launch.
+**A decode step is computed as one row of the prefill.** Each token in a chunk is one row of the chunk's computation, so the class's arithmetic for token $$p$$ is row $$p$$ of the chunk that contains it, and a decode step has to produce exactly that row without recomputing the chunk. The pool slot holds the FP32 state at the sequence's last chunk boundary. The tokens that have arrived since then form the **open chunk**, a chunk that is not yet full. Next to the pool, the class caches what the earlier rows of the open chunk have already computed and later rows read. These are intermediate results and not the raw inputs: each token's normalized key and gates, its row of the chunk's triangular solve, and its update row, together with a BF16 copy of the boundary state. One kernel launch per decode step computes the new row from the boundary state and that cache. The row that completes a chunk also commits the whole chunk to the state and writes the next boundary state, in the same launch.
 
 ![A decode step in the batch-invariant class: the pool slot holds the state at the last chunk boundary, the cached rows of the open chunk are the filled part of the chunk's triangular system, and the decode step computes only row p.](/assets/imgs/rl-ready-attention/linear-decode-row.svg)
 
-*A decode step computes row `p` of the open chunk from the boundary state and the cached rows. The state in the pool changes only when a chunk completes.*
+*A decode step computes row $$p$$ of the open chunk from the boundary state and the cached rows. The state in the pool changes only when a chunk completes.*
 
 Bit-exactness rests on three properties:
 
@@ -202,7 +202,7 @@ Most of the cost of this choice falls on decode, where each step reads the open 
 
 ### Speculative Decoding: Verify Without Recomputation
 
-Models with multi-token prediction (MTP) heads or a drafter verify several tokens per step and keep a prefix of them. For a stateful layer this needs a rollback that lands in the class: after a step keeps `n` of its tokens, the layer must be in exactly the state that `n` single decode steps would have left. For KDA, a verify round appends the new token and the drafted tokens to the open chunk in one launch, and each row it returns is bit for bit the row a single decode step would have returned. When the server reports how many tokens were accepted, the class keeps those rows and discards the rest without recomputing anything.
+Models with multi-token prediction (MTP) heads or a drafter verify several tokens per step and keep a prefix of them. For a stateful layer this needs a rollback that lands in the class: after a step keeps $$n$$ of its tokens, the layer must be in exactly the state that $$n$$ single decode steps would have left. For KDA, a verify round appends the new token and the drafted tokens to the open chunk in one launch, and each row it returns is bit for bit the row a single decode step would have returned. When the server reports how many tokens were accepted, the class keeps those rows and discards the rest without recomputing anything.
 
 ![KDA multi-token verify in three stages: the open chunk before the round, after appending the new token and five drafted tokens in one launch, and after settling with two drafts accepted.](/assets/imgs/rl-ready-attention/linear-mtp-verify.svg)
 
