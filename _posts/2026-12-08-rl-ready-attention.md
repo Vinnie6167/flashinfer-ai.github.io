@@ -29,8 +29,6 @@ How a layer meets this requirement depends on what it carries between calls. Sof
 
 ## Phase-Consistent Softmax Attention
 
-Since floating point addition lacks associativity, differences in reduction order may change the kernel output. In GEMMs, we reduce over the feature dimension (K dimension). In softmax attention, we additionally reduce over the sequence dimension. Thus, for two kernel executions to give bitwise identical outputs on the same queries, keys, and values, we need identical reduction ordering over the feature and sequence dimensions.
-
 ### Why Phase Consistency Is Hard for Softmax Attention: The KV Split
 
 For each query, flash attention walks the KV sequence one tile at a time, and keeps running statistics for the online softmax as it goes. For better performance, some kernels split the KV sequence across CTAs, and others walk it on one CTA. Prefill and decode kernels usually make different choices.
@@ -61,7 +59,7 @@ When the chunks run on several CTAs, each CTA writes its partial output to globa
 
 ### Fixed Kernel Knobs
 
-The following, as pictured in the kernel knobs figure, impact the reductions:
+Softmax attention reduces over two dimensions: the feature dimension (as a GEMM does) and the sequence. The following, as pictured in the kernel knobs figure, impact these reductions:
 
 - chunk size - the number of KV tokens per chunk
 - KV tile size - the number of KV tokens per tile within a chunk
