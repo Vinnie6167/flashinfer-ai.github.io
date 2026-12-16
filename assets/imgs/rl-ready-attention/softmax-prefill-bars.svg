@@ -6,7 +6,7 @@
 <rect x='60.0' y='98.0' width='26.0' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='92.0' y='103.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#24312b' text-anchor='start' dy='0.35em'>FlashInfer batch invariant [BI] · 1x</text>
 <rect x='389.2' y='98.0' width='26.0' height='11.0' rx='2' fill='#85928c'/>
-<text x='421.2' y='103.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#24312b' text-anchor='start' dy='0.35em'>Fastest FI regular [non-BI]</text>
+<text x='421.2' y='103.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#24312b' text-anchor='start' dy='0.35em'>Fastest FlashInfer regular [non-BI]</text>
 <rect x='653.6' y='98.0' width='26.0' height='11.0' rx='2' fill='#367b45'/>
 <text x='685.6' y='103.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' fill='#24312b' text-anchor='start' dy='0.35em'>vLLM FlashAttention-2, one split [BI]</text>
 <text x='40.0' y='146.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13.5' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>Vera Rubin NVL4</text>
@@ -22,30 +22,30 @@
 <text x='928.0' y='369.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11' fill='#617069' text-anchor='middle' dy='0.35em'>8x</text>
 <text x='302.0' y='385.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' fill='#617069' text-anchor='start' dy='0.35em'>← faster</text>
 <text x='928.0' y='385.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' fill='#617069' text-anchor='end' dy='0.35em'>slower →</text>
-<text x='290.0' y='190.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Nemotron-3.5-Lightning</text>
-<text x='290.0' y='206.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 2 KV heads · D128</text>
+<text x='290.0' y='190.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Qwen3-8B</text>
+<text x='290.0' y='206.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 8 KV heads · D128</text>
 <rect x='302.0' y='174.0' width='156.5' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='464.5' y='179.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>1.00x</text>
-<rect x='302.0' y='191.0' width='114.9' height='11.0' rx='2' fill='#85928c'/>
-<text x='422.9' y='196.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.83x</text>
-<rect x='302.0' y='208.0' width='445.8' height='11.0' rx='2' fill='#367b45'/>
-<text x='753.8' y='213.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.60x</text>
-<text x='290.0' y='254.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>MiniMax-M3.1-Flash</text>
-<text x='290.0' y='270.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>64 Q / 4 KV heads · D128</text>
+<rect x='302.0' y='191.0' width='113.6' height='11.0' rx='2' fill='#85928c'/>
+<text x='421.6' y='196.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.83x</text>
+<rect x='302.0' y='208.0' width='441.2' height='11.0' rx='2' fill='#367b45'/>
+<text x='749.2' y='213.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.53x</text>
+<text x='290.0' y='254.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Qwen3-30B-A3B</text>
+<text x='290.0' y='270.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 4 KV heads · D128</text>
 <rect x='302.0' y='238.0' width='156.5' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='464.5' y='243.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>1.00x</text>
-<rect x='302.0' y='255.0' width='105.5' height='11.0' rx='2' fill='#85928c'/>
-<text x='413.5' y='260.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.80x</text>
-<rect x='302.0' y='272.0' width='449.4' height='11.0' rx='2' fill='#367b45'/>
-<text x='757.4' y='277.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.66x</text>
-<text x='290.0' y='318.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Qwen3-8B</text>
-<text x='290.0' y='334.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 8 KV heads · D128</text>
+<rect x='302.0' y='255.0' width='116.3' height='11.0' rx='2' fill='#85928c'/>
+<text x='424.3' y='260.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.84x</text>
+<rect x='302.0' y='272.0' width='443.6' height='11.0' rx='2' fill='#367b45'/>
+<text x='751.6' y='277.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.57x</text>
+<text x='290.0' y='318.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Nemotron-3.5-Lightning</text>
+<text x='290.0' y='334.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 2 KV heads · D128</text>
 <rect x='302.0' y='302.0' width='156.5' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='464.5' y='307.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>1.00x</text>
-<rect x='302.0' y='319.0' width='114.7' height='11.0' rx='2' fill='#85928c'/>
-<text x='422.7' y='324.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.83x</text>
-<rect x='302.0' y='336.0' width='444.0' height='11.0' rx='2' fill='#367b45'/>
-<text x='752.0' y='341.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.57x</text>
+<rect x='302.0' y='319.0' width='114.5' height='11.0' rx='2' fill='#85928c'/>
+<text x='422.5' y='324.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.83x</text>
+<rect x='302.0' y='336.0' width='443.5' height='11.0' rx='2' fill='#367b45'/>
+<text x='751.5' y='341.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.56x</text>
 <text x='290.0' y='385.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' fill='#617069' text-anchor='end' dy='0.35em'>than FlashInfer batch invariant:</text>
 <text x='40.0' y='420.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13.5' font-weight='700' fill='#24312b' text-anchor='start' dy='0.35em'>GB300</text>
 <text x='615.0' y='428.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='13' font-weight='700' fill='#24312b' text-anchor='middle' dy='0.35em'>Prefill</text>
@@ -60,33 +60,33 @@
 <text x='928.0' y='643.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11' fill='#617069' text-anchor='middle' dy='0.35em'>8x</text>
 <text x='302.0' y='659.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' fill='#617069' text-anchor='start' dy='0.35em'>← faster</text>
 <text x='928.0' y='659.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' fill='#617069' text-anchor='end' dy='0.35em'>slower →</text>
-<text x='290.0' y='464.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Nemotron-3.5-Lightning</text>
-<text x='290.0' y='480.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 2 KV heads · D128</text>
+<text x='290.0' y='464.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Qwen3-8B</text>
+<text x='290.0' y='480.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 8 KV heads · D128</text>
 <rect x='302.0' y='448.0' width='156.5' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='464.5' y='453.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>1.00x</text>
-<rect x='302.0' y='465.0' width='86.3' height='11.0' rx='2' fill='#85928c'/>
-<text x='394.3' y='470.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.73x</text>
-<rect x='302.0' y='482.0' width='433.8' height='11.0' rx='2' fill='#367b45'/>
-<text x='741.8' y='487.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.42x</text>
-<text x='290.0' y='528.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>MiniMax-M3.1-Flash</text>
-<text x='290.0' y='544.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>64 Q / 4 KV heads · D128</text>
+<rect x='302.0' y='465.0' width='78.3' height='11.0' rx='2' fill='#85928c'/>
+<text x='386.3' y='470.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.71x</text>
+<rect x='302.0' y='482.0' width='434.2' height='11.0' rx='2' fill='#367b45'/>
+<text x='742.2' y='487.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.42x</text>
+<text x='290.0' y='528.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Qwen3-30B-A3B</text>
+<text x='290.0' y='544.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 4 KV heads · D128</text>
 <rect x='302.0' y='512.0' width='156.5' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='464.5' y='517.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>1.00x</text>
-<rect x='302.0' y='529.0' width='88.0' height='11.0' rx='2' fill='#85928c'/>
-<text x='396.0' y='534.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.74x</text>
-<rect x='302.0' y='546.0' width='432.3' height='11.0' rx='2' fill='#367b45'/>
-<text x='740.3' y='551.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.39x</text>
-<text x='290.0' y='592.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Qwen3-8B</text>
-<text x='290.0' y='608.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 8 KV heads · D128</text>
+<rect x='302.0' y='529.0' width='78.4' height='11.0' rx='2' fill='#85928c'/>
+<text x='386.4' y='534.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.71x</text>
+<rect x='302.0' y='546.0' width='433.8' height='11.0' rx='2' fill='#367b45'/>
+<text x='741.8' y='551.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.41x</text>
+<text x='290.0' y='592.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12.5' font-weight='700' fill='#24312b' text-anchor='end' dy='0.35em'>Nemotron-3.5-Lightning</text>
+<text x='290.0' y='608.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' fill='#617069' text-anchor='end' dy='0.35em'>32 Q / 2 KV heads · D128</text>
 <rect x='302.0' y='576.0' width='156.5' height='11.0' rx='2' fill='#1b3a26'/>
 <text x='464.5' y='581.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>1.00x</text>
-<rect x='302.0' y='593.0' width='78.0' height='11.0' rx='2' fill='#85928c'/>
-<text x='386.0' y='598.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.71x</text>
-<rect x='302.0' y='610.0' width='433.4' height='11.0' rx='2' fill='#367b45'/>
-<text x='741.4' y='615.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.41x</text>
+<rect x='302.0' y='593.0' width='85.2' height='11.0' rx='2' fill='#85928c'/>
+<text x='393.2' y='598.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>0.73x</text>
+<rect x='302.0' y='610.0' width='434.0' height='11.0' rx='2' fill='#367b45'/>
+<text x='742.0' y='615.5' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='11.5' font-weight='700' paint-order='stroke' stroke='#f7f8f6' stroke-width='3' fill='#24312b' text-anchor='start' dy='0.35em'>3.42x</text>
 <text x='290.0' y='659.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='10.5' fill='#617069' text-anchor='end' dy='0.35em'>than FlashInfer batch invariant:</text>
 <text x='490.0' y='690.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>Each bar is the geometric mean over the nine prefill shapes.</text>
 <text x='490.0' y='709.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>vLLM FlashAttention-2 with one KV split is the kernel behind VLLM_BATCH_INVARIANT=1 in vLLM 0.35.0.</text>
-<text x='490.0' y='728.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>Fastest FI regular: the fastest of auto, fa2, trtllm-gen, cudnn, and cute-dsl that ran for each shape.</text>
+<text x='490.0' y='728.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>Fastest FlashInfer regular: the fastest of auto, fa2, trtllm-gen, cudnn, and cute-dsl that ran for each shape.</text>
 <text x='490.0' y='747.0' font-family='DejaVu Sans, Helvetica, Arial, sans-serif' font-size='12' fill='#617069' text-anchor='middle' dy='0.35em'>FlashInfer v0.7.8 · BF16 queries and KV cache · causal mask · page size 16 · cold L2 · CUDA graph replay · CUPTI span. Log scale.</text>
 </svg>
